@@ -18,6 +18,8 @@ import (
 
 func All() []testutils.Scenario {
 	return []testutils.Scenario{
+		{Name: "outbound metadata survives Fiber header buffer reuse", Run: requestMetadataOwnsHeaderValues},
+		{Name: "HPACK eviction remains valid after Fiber header buffer reuse", Run: requestMetadataSurvivesHPACKEviction},
 		{Name: "service token requires canonical encoding and secure transport", Run: serviceCredentialConfiguration},
 		{
 			Name: "disabled keepalive creates a closable connection",

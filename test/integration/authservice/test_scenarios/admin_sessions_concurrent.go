@@ -51,8 +51,7 @@ func adminSessionsWireConcurrent(t *testing.T) {
 					<-release
 				}
 				if op == 6 {
-					u.RoleCodes = []int32{2}
-					u.RoleNames = []string{"admin"}
+					u.Permissions["iam.user.read"] = true
 				}
 				return u, nil
 			}

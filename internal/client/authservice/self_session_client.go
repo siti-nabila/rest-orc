@@ -4,6 +4,9 @@ import (
 	"context"
 
 	applicationv1 "github.com/siti-nabila/api-contracts/pb/application/v1"
+	auditv1 "github.com/siti-nabila/api-contracts/pb/audit/v1"
+	authorizationv1 "github.com/siti-nabila/api-contracts/pb/authorization/v1"
+	permissionv1 "github.com/siti-nabila/api-contracts/pb/permission/v1"
 	rolev1 "github.com/siti-nabila/api-contracts/pb/role/v1"
 	sessionv1 "github.com/siti-nabila/api-contracts/pb/session/v1"
 	userv1 "github.com/siti-nabila/api-contracts/pb/user/v1"
@@ -36,19 +39,28 @@ func NewWithSelfSessionService(transport *grpcclient.Client, service Service, pr
 	if session == nil || self == nil {
 		return nil, dictionary.ErrSessionDependencyRequired
 	}
+	// New reads default to the generated SDK on the same reusable connection.
 	return &Client{
-		transport: transport, service: service, profileService: profile,
+		accessEvaluationService:     authorizationv1.NewAuthorizationServiceClient(transport.Connection()),
+		auditLogService:             auditv1.NewAuditServiceClient(transport.Connection()),
+		effectivePermissionsService: userv1.NewUserServiceClient(transport.Connection()),
+		transport:                   transport, service: service, profileService: profile,
 		passwordService: password, sessionService: session, selfSessionService: self,
-		adminSessionService:          sessionv1.NewSessionServiceClient(transport.Connection()),
-		userDetailService:            userv1.NewUserServiceClient(transport.Connection()),
-		userStatusService:            userv1.NewUserServiceClient(transport.Connection()),
-		userProfileService:           userv1.NewUserServiceClient(transport.Connection()),
-		userCreationService:          userv1.NewUserServiceClient(transport.Connection()),
-		roleCatalogService:           rolev1.NewRoleServiceClient(transport.Connection()),
-		userRoleManagementService:    userv1.NewUserServiceClient(transport.Connection()),
-		applicationCatalogService:    applicationv1.NewApplicationServiceClient(transport.Connection()),
-		userApplicationAccessService: userv1.NewUserServiceClient(transport.Connection()),
-		applicationAccessService:     applicationv1.NewApplicationServiceClient(transport.Connection()),
+		adminSessionService:              sessionv1.NewSessionServiceClient(transport.Connection()),
+		userDetailService:                userv1.NewUserServiceClient(transport.Connection()),
+		userStatusService:                userv1.NewUserServiceClient(transport.Connection()),
+		userProfileService:               userv1.NewUserServiceClient(transport.Connection()),
+		userCreationService:              userv1.NewUserServiceClient(transport.Connection()),
+		roleCatalogService:               rolev1.NewRoleServiceClient(transport.Connection()),
+		userRoleManagementService:        userv1.NewUserServiceClient(transport.Connection()),
+		applicationCatalogService:        applicationv1.NewApplicationServiceClient(transport.Connection()),
+		userApplicationAccessService:     userv1.NewUserServiceClient(transport.Connection()),
+		applicationAccessService:         applicationv1.NewApplicationServiceClient(transport.Connection()),
+		permissionCatalogService:         permissionv1.NewPermissionServiceClient(transport.Connection()),
+		roleCreationService:              rolev1.NewRoleServiceClient(transport.Connection()),
+		roleUpdateService:                rolev1.NewRoleServiceClient(transport.Connection()),
+		roleStatusService:                rolev1.NewRoleServiceClient(transport.Connection()),
+		rolePermissionReplacementService: rolev1.NewRoleServiceClient(transport.Connection()),
 	}, nil
 }
 

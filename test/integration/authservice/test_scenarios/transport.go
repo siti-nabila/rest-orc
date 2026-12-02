@@ -9,7 +9,10 @@ import (
 	"time"
 
 	applicationv1 "github.com/siti-nabila/api-contracts/pb/application/v1"
+	auditv1 "github.com/siti-nabila/api-contracts/pb/audit/v1"
 	authv1 "github.com/siti-nabila/api-contracts/pb/auth/v1"
+	authorizationv1 "github.com/siti-nabila/api-contracts/pb/authorization/v1"
+	permissionv1 "github.com/siti-nabila/api-contracts/pb/permission/v1"
 	profilev1 "github.com/siti-nabila/api-contracts/pb/profile/v1"
 	rolev1 "github.com/siti-nabila/api-contracts/pb/role/v1"
 	sessionv1 "github.com/siti-nabila/api-contracts/pb/session/v1"
@@ -80,8 +83,11 @@ func newTransport(t *testing.T, cfg config.GRPCClientConfig, serverTLS *tls.Conf
 	}
 	h.server = grpc.NewServer(options...)
 	userv1.RegisterUserServiceServer(h.server, &mocks.Server{})
+	auditv1.RegisterAuditServiceServer(h.server, &mocks.AuditServer{})
+	authorizationv1.RegisterAuthorizationServiceServer(h.server, &mocks.AuthorizationServer{})
 	applicationv1.RegisterApplicationServiceServer(h.server, &mocks.ApplicationServer{})
 	rolev1.RegisterRoleServiceServer(h.server, &mocks.RoleServer{})
+	permissionv1.RegisterPermissionServiceServer(h.server, &mocks.PermissionServer{})
 	profilev1.RegisterProfileServiceServer(h.server, &mocks.ProfileServer{})
 	authv1.RegisterAuthServiceServer(h.server, &mocks.PasswordServer{})
 	sessionv1.RegisterSessionServiceServer(h.server, &mocks.SelfSessionServer{})

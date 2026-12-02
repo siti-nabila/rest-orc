@@ -165,7 +165,7 @@ Existing status/code/public field/Retry-After mapping and safe localized descrip
 
 ### Requirement: Use detail as a separate version source and preserve existing routes
 
-Caller MAY obtain a target Version through the independent user-detail endpoint with its own iam.user.read permission, then submit the status mutation with iam.user.status.update. Neither permission SHALL imply the other. Mutation SHALL NOT internally invoke detail or promise a prior read remains current. Existing public auth, ListUsers role gate, detail, Me, profile/password and lifecycle/self/admin-session URLs/contracts/policies SHALL remain unchanged. Only the versioned PATCH route SHALL be added; literal me SHALL not become a self alias and no POST/unversioned alias SHALL be registered.
+Caller MAY obtain a target Version through the independent user-detail endpoint with its own iam.user.read permission, then submit the status mutation with iam.user.status.update. Neither permission SHALL imply the other. Mutation SHALL NOT internally invoke detail or promise a prior read remains current. Existing public auth, ListUsers query and response, detail, Me, profile/password and lifecycle/self/admin-session URLs/contracts/policies SHALL remain unchanged. Only the versioned PATCH route SHALL be added; literal me SHALL not become a self alias and no POST/unversioned alias SHALL be registered.
 
 #### Scenario: Independent detail then status requests
 
@@ -176,7 +176,7 @@ Caller MAY obtain a target Version through the independent user-detail endpoint 
 #### Scenario: Distinct permissions and routing
 
 - **WHEN** a read-only caller attempts status, a status-only caller attempts detail, or public/Register/Login/ListUsers/session requests coexist
-- **THEN** exact endpoint permissions remain separate, public auth stays zero-Me, ListUsers retains its legacy role gate and all existing call ordering/browser policies remain intact
+- **THEN** exact endpoint permissions remain separate, public auth stays zero-Me, ListUsers applies its own collection permission and all existing call ordering/browser policies remain intact
 
 #### Scenario: Concurrent isolation and aliases
 

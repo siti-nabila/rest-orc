@@ -153,3 +153,62 @@ var (
 	ErrRevokeApplicationAccessRequestRequired    = errorPack.New("revoke_application_access_request_required")
 	ErrRevokeApplicationAccessResponseRequired   = errorPack.New("revoke_application_access_response_required")
 )
+
+var (
+	ErrPermissionCatalogServiceRequired  = errorPack.New("permission_catalog_service_required")
+	ErrListPermissionsRequestRequired    = errorPack.New("list_permissions_request_required")
+	ErrListPermissionsResponseRequired   = errorPack.New("list_permissions_response_required")
+	ErrPermissionsUseCaseGatewayRequired = errorPack.New("permissions_usecase_gateway_required")
+	ErrPermissionsGatewayClientRequired  = errorPack.New("permissions_gateway_client_required")
+	ErrPermissionsGatewayContextRequired = errorPack.New("permissions_gateway_context_required")
+	ErrPermissionsHandlerUseCaseRequired = errorPack.New("permissions_handler_usecase_required")
+	ErrPermissionsHandlerWriterRequired  = errorPack.New("permissions_handler_writer_required")
+)
+
+var (
+	ErrRoleCreationServiceRequired      = errorPack.New("role_creation_service_required")
+	ErrCreateRoleRequestRequired        = errorPack.New("create_role_request_required")
+	ErrCreateRoleResponseRequired       = errorPack.New("create_role_response_required")
+	ErrRoleUpdateServiceRequired        = errorPack.New("role_update_service_required")
+	ErrUpdateRoleRequestRequired        = errorPack.New("update_role_request_required")
+	ErrUpdateRoleResponseRequired       = errorPack.New("update_role_response_required")
+	ErrRoleStatusServiceRequired        = errorPack.New("role_status_service_required")
+	ErrChangeRoleStatusRequestRequired  = errorPack.New("change_role_status_request_required")
+	ErrChangeRoleStatusResponseRequired = errorPack.New("change_role_status_response_required")
+)
+
+var (
+	ErrRolePermissionReplacementServiceRequired = errorPack.New("role_permission_replacement_service_required")
+	ErrReplaceRolePermissionsRequestRequired    = errorPack.New("replace_role_permissions_request_required")
+	ErrReplaceRolePermissionsResponseRequired   = errorPack.New("replace_role_permissions_response_required")
+)
+
+var (
+	ErrEffectivePermissionsServiceRequired        = errorPack.New("effective_permissions_service_required")
+	ErrGetMyEffectivePermissionsRequestRequired   = errorPack.New("get_my_effective_permissions_request_required")
+	ErrGetUserEffectivePermissionsRequestRequired = errorPack.New("get_user_effective_permissions_request_required")
+	ErrEffectivePermissionsResponseRequired       = errorPack.New("effective_permissions_response_required")
+)
+
+var ErrAuditUseCaseGatewayRequired = errorPack.New("audit_usecase_gateway_required")
+
+var (
+	ErrAuditLogServiceRequired       = errorPack.New("audit_log_service_required")
+	ErrListAuditLogsRequestRequired  = errorPack.New("list_audit_logs_request_required")
+	ErrListAuditLogsResponseRequired = errorPack.New("list_audit_logs_response_required")
+	ErrAuditGatewayClientRequired    = errorPack.New("audit_gateway_client_required")
+	ErrAuditGatewayContextRequired   = errorPack.New("audit_gateway_context_required")
+	ErrAuditHandlerUseCaseRequired   = errorPack.New("audit_handler_usecase_required")
+	ErrAuditHandlerWriterRequired    = errorPack.New("audit_handler_writer_required")
+)
+
+var (
+	ErrAuthorizationUseCaseGatewayRequired = errorPack.New("authorization_usecase_gateway_required")
+	ErrAccessEvaluationServiceRequired     = errorPack.New("access_evaluation_service_required")
+	ErrEvaluateAccessRequestRequired       = errorPack.New("evaluate_access_request_required")
+	ErrEvaluateAccessResponseRequired      = errorPack.New("evaluate_access_response_required")
+	ErrAuthorizationGatewayClientRequired  = errorPack.New("authorization_gateway_client_required")
+	ErrAuthorizationGatewayContextRequired = errorPack.New("authorization_gateway_context_required")
+	ErrAuthorizationHandlerUseCaseRequired = errorPack.New("authorization_handler_usecase_required")
+	ErrAuthorizationHandlerWriterRequired  = errorPack.New("authorization_handler_writer_required")
+)

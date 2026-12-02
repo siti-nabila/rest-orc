@@ -1,6 +1,7 @@
 package test_scenarios
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -63,8 +64,8 @@ func userCreationRoutes(t *testing.T) {
 			t.Fatal(path)
 		}
 	}
-	// GET collection and its preflight retain their previous cache behavior.
-	for _, method := range []string{"GET", "OPTIONS"} {
+	// GET/HEAD collection and GET preflight retain their previous cache behavior.
+	for _, method := range []string{"GET", "HEAD", "OPTIONS"} {
 		req := httptest.NewRequest(method, "/api/v1/users", nil)
 		if method == "OPTIONS" {
 			req.Header.Set("Origin", "https://app.example.test")
@@ -77,7 +78,29 @@ func userCreationRoutes(t *testing.T) {
 			want = 204
 		}
 		if res.StatusCode != want || res.Header.Get("Cache-Control") != "" || len(res.Cookies()) != 0 {
-			t.Fatal("GET cache changed")
+			t.Fatal("Users read contract changed", method, res.StatusCode)
 		}
+	}
+	for _, tc := range []struct {
+		path, allow string
+		status      int
+	}{
+		{"/api/v1/users", "GET, HEAD, POST", http.StatusMethodNotAllowed},
+		{"/api/v1/USERS/23/profile/", "PATCH", http.StatusMethodNotAllowed},
+		{"/api/v1/users/23/unknown", "", http.StatusNotFound},
+	} {
+		req := httptest.NewRequest(http.MethodPut, tc.path, nil)
+		req.Header.Set("Authorization", "Bearer unused")
+		res, err := app.HTTPServer.Test(req)
+		body := readResponseBody(t, res, err)
+		if res.StatusCode != tc.status || res.Header.Get("Allow") != tc.allow || len(res.Cookies()) != 0 {
+			t.Fatalf("PUT %s: status=%d Allow=%q body=%s", tc.path, res.StatusCode, res.Header.Get("Allow"), body)
+		}
+		if tc.status == http.StatusMethodNotAllowed && body != `{"code":"MNA","errors":{"description":"HTTP method is not allowed for this endpoint."},"data":[]}` {
+			t.Fatalf("unexpected 405 body: %s", body)
+		}
+	}
+	if app.AuthConnection.Connection().(interface{ GetState() connectivity.State }).GetState() != connectivity.Idle {
+		t.Fatal("early collection or method response dispatched RPC")
 	}
 }

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -40,8 +41,16 @@ type (
 	}
 )
 
-func (handler *Handler) RegisterAdminRoutes(router fiber.Router) {
-	router.Get("", handler.List)
+// RegisterListRoutes runs after the other Users routes, including public auth.
+func (handler *Handler) RegisterListRoutes(router fiber.Router, authentication fiber.Handler) {
+	router.Get(Route, authentication, handler.List)
+	router.Use(Route, func(ctx fiber.Ctx) error {
+		err := ctx.Next()
+		if errors.Is(err, fiber.ErrMethodNotAllowed) {
+			return dictionary.ErrUsersMethodNotAllowed
+		}
+		return err
+	})
 }
 
 func New(
@@ -63,6 +72,13 @@ func New(
 }
 
 func (handler *Handler) List(ctx fiber.Ctx) error {
+	principal, ok := requestauth.PrincipalFromContext(ctx.Context())
+	if !ok || principal.ID == 0 {
+		return common.ErrUnauthorized
+	}
+	if principal.MustChangePassword || !principal.Permissions[domain.UserReadPermission] {
+		return common.ErrForbidden
+	}
 	query, err := listQueryFromRequest(ctx)
 	if err != nil {
 		return err

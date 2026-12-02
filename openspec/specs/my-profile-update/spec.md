@@ -187,7 +187,7 @@ A successful mutation response SHALL use HTTP 200, code SS, and message `Profile
 
 ### Requirement: Preserve secure transport and existing REST contracts
 
-UpdateProfile SHALL reuse the configured authenticated connection and preserve user bearer, one environment-owned service credential, verified TLS, locale, existing metadata, earlier parent deadline, and cancellation. It SHALL follow the existing http-error-mapping contract without application retries, credential leakage, new identity claims, or per-request connections. Existing public auth, GET Me, and admin ListUsers behavior SHALL remain unchanged.
+UpdateProfile SHALL reuse the configured authenticated connection and preserve user bearer, one environment-owned service credential, verified TLS, locale, existing metadata, earlier parent deadline, and cancellation. It SHALL follow the existing http-error-mapping contract without application retries, credential leakage, new identity claims, or per-request connections. Existing public auth, GET Me, and ListUsers URL, response and browser behavior SHALL remain unchanged. ListUsers authorization SHALL follow `iam-users-list-authorization`.
 
 #### Scenario: Secure ordered calls over one connection
 

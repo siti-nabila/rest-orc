@@ -7,12 +7,7 @@ import (
 	"time"
 )
 
-const RoleAdmin RoleCode = 2
-
-type (
-	RoleCode            int32
-	principalContextKey struct{}
-)
+type principalContextKey struct{}
 
 type Principal struct {
 	ID                 uint64
@@ -46,14 +41,6 @@ type ApplicationAccess struct {
 	Name              string
 	Status            string
 	ApplicationStatus string
-}
-
-func (r RoleCode) Int32() int32 {
-	return int32(r)
-}
-
-func (principal Principal) HasRole(roleCode int32) bool {
-	return slices.Contains(principal.RoleCodes, roleCode)
 }
 
 func WithPrincipal(ctx context.Context, principal Principal) context.Context {

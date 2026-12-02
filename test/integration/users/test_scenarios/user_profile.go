@@ -251,20 +251,20 @@ func targetProfileHTTPOutcomes(t *testing.T) {
 				req.Header.Set("Origin", "https://evil.example.test")
 				want = 403
 				expected = nil
-			case "POST alias", "old PATCH alias", "listusers":
+			case "POST alias":
+				req.Method = "POST"
+				want = http.StatusMethodNotAllowed
+				expected = nil
+			case "old PATCH alias":
+				req.URL.Path = "/api/v1/users/23"
+				want = http.StatusMethodNotAllowed
+				expected = nil
+			case "listusers":
+				req.Method = "GET"
+				req.URL.Path = "/api/v1/users"
+				req.URL.RawQuery = ""
 				want = 403
 				expected = []string{"Me"}
-				if mode == "POST alias" {
-					req.Method = "POST"
-				}
-				if mode == "old PATCH alias" {
-					req.URL.Path = "/api/v1/users/23"
-				}
-				if mode == "listusers" {
-					req.Method = "GET"
-					req.URL.Path = "/api/v1/users"
-					req.URL.RawQuery = ""
-				}
 			case "unversioned alias":
 				req.URL.Path = "/users/23/profile"
 				want = 404

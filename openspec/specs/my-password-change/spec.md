@@ -191,7 +191,7 @@ ChangePassword SHALL reuse the configured auth connection, verified TLS, origina
 
 ### Requirement: Preserve the existing auth and users endpoints
 
-The password operation SHALL retain its existing URL, envelope, credential validation, RPC counts, and restricted-user eligibility. Me/UpdateProfile/ListUsers SHALL retain their existing URLs, responses, validation, and access policies. Public Register/Login SHALL retain their legacy URLs, unchanged credential validation, and zero-Me single-business-RPC behavior while adopting the explicit auth-session-lifecycle response/browser-policy migration. Refresh/Logout/CSRF SHALL exist only at their documented versioned auth paths and SHALL NOT become password aliases or change its authentication pipeline. No confirmation field SHALL become required.
+The password operation SHALL retain its existing URL, envelope, credential validation, RPC counts, and restricted-user eligibility. Me/UpdateProfile SHALL retain existing URLs, responses, validation and access policies. ListUsers SHALL retain its URL, response and validation and follow `iam-users-list-authorization`. Public Register/Login SHALL retain their legacy URLs, unchanged credential validation, and zero-Me single-business-RPC behavior while adopting the explicit auth-session-lifecycle response/browser-policy migration. Refresh/Logout/CSRF SHALL exist only at their documented versioned auth paths and SHALL NOT become password aliases or change its authentication pipeline. No confirmation field SHALL become required.
 
 #### Scenario: Existing endpoint regression
 

@@ -1,0 +1,27 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Preserve existing routes and isolate concurrent catalog reads
+
+The role-catalog capability SHALL retain the three versioned role GET operations, with options matched before detail and framework-standard HEAD following the same protected read policy. Catalog reads SHALL NOT perform role mutations, permission replacement, user-role assignment or application-access provisioning; no catalog-specific unversioned or user-role assignment alias SHALL be added. Independently authorized POST collection role creation SHALL coexist without altering the catalog read grant, queries, envelopes, cache policy or call order. Public auth, Me, self/target profile/password/session, user creation/status/detail and legacy ListUsers contracts SHALL remain unchanged. Concurrent list/detail/options and existing requests SHALL keep actor, filters/search/cursor, identities, nullable metadata, version/counts, labels, locale, errors and cookies isolated on the shared connection. Role definitions SHALL not imply user assignments, application access or effective permission grants.
+
+#### Scenario: Route coexistence and regression
+
+- **WHEN** options/detail/list coexist with independently authorized POST role creation and current public/user/session routes
+- **THEN** options is not captured as an ID, each protected request has one Me and public auth retains zero-Me behavior without changed routes/envelopes
+
+#### Scenario: Mixed simultaneous requests
+
+- **WHEN** controlled concurrent catalog reads and existing public/user/session operations use distinct credentials, query/cursor values, targets, nullability and outcomes
+- **THEN** each receives only its own payload/metadata/result/errors/cookies with correct method order and no data race
+
+#### Scenario: Catalog is not access provisioning
+
+- **WHEN** an operator lists or inspects a role or selects an option
+- **THEN** no role creation/update, permission replacement, user assignment, application grant or activation operation occurs
+
+#### Scenario: Read and create permissions remain independent
+
+- **WHEN** an actor has only iam.role.read or only iam.role.create and invokes the other operation
+- **THEN** the missing operation grant is not inferred from the shared prefix, role admin or the other grant, and role reads never issue CreateRole

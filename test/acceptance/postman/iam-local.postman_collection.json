@@ -1,0 +1,4026 @@
+{
+  "info": {
+    "_postman_id": "17fdf261-9d82-52a5-b112-1b632255e71e",
+    "name": "rest-orc local IAM system acceptance",
+    "description": "Local IAM requests against the real backend. execution_mode=manual sends independent requests and displays actual responses; access_token supplies bearer auth. execution_mode=acceptance enables ordered Send with private manual_state; execution_mode=runner enables automated acceptance. Acceptance uses iam and iam.user.read, expects system role/access protection denials and never mutates an existing role. Read docs/iam-live-acceptance.md. Not full business-application coverage.\n\nVerified locally on 2026-11-12: run ac3ca7dd209a passed LIVE-00 through LIVE-09 via Postman CLI 1.75.0 against verified localhost HTTPS and the real backend/database (91 requests, 91 assertions, exit 0). Independent final review passed 7 requests/assertions. Covers 35 selected IAM operations; five operations and separate browser/deployment gates remain outside this proof. Evidence: docs/iam-live-acceptance-evidence.md. No populated environment or secrets were uploaded.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "protocolProfileBehavior": {
+    "followRedirects": false,
+    "strictSSL": true
+  },
+  "variable": [
+    {
+      "key": "acceptance_steps",
+      "value": "{\"LIVE-00.01 Initialize run and liveness\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-00.01\",\"init\":true,\"noStore\":false,\"operation\":\"liveness\",\"seq\":0,\"status\":200},\"LIVE-00.02 Operator Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-00.02\",\"jar\":false,\"login\":\"operator\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":false,\"restricted\":false,\"seq\":1,\"sessionTarget\":false,\"status\":200},\"LIVE-00.03 Verify operator authority\":{\"actor\":\"operator\",\"capture\":{\"operator.id\":\"data.id\"},\"checks\":[[\"data.version\",\"version\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-00.03\",\"me\":\"operator\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"operatorMe\":true,\"seq\":2,\"status\":200},\"LIVE-01.01 Legacy admin user list\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-01.01\",\"noStore\":false,\"operation\":\"users\",\"page\":true,\"seq\":3,\"status\":200},\"LIVE-01.02 Read selected application catalog page\":{\"actor\":\"operator\",\"catalog\":\"application\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-01.02\",\"noStore\":true,\"operation\":\"applications\",\"page\":true,\"seq\":4,\"status\":200},\"LIVE-01.03 Application options page\":{\"actor\":\"operator\",\"catalog\":\"application\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-01.03\",\"noStore\":true,\"operation\":\"application-options\",\"page\":true,\"seq\":5,\"status\":200},\"LIVE-01.04 Read selected permission catalog page\":{\"actor\":\"operator\",\"catalog\":\"permission\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-01.04\",\"noStore\":true,\"operation\":\"permissions\",\"page\":true,\"seq\":6,\"status\":200},\"LIVE-01.05 Permission options page\":{\"actor\":\"operator\",\"catalog\":\"permission\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-01.05\",\"noStore\":true,\"operation\":\"permission-options\",\"page\":true,\"seq\":7,\"status\":200},\"LIVE-01.06 IAM system role catalog\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-01.06\",\"noStore\":true,\"operation\":\"roles\",\"page\":true,\"referenceRoleCatalog\":true,\"seq\":8,\"status\":200},\"LIVE-01.07 IAM system role options\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-01.07\",\"noStore\":true,\"operation\":\"role-options\",\"page\":true,\"seq\":9,\"status\":200},\"LIVE-02.01 Register owned subject\":{\"actor\":\"public\",\"capture\":{\"subject.id\":\"data.registration_id\"},\"checks\":[[\"data.token\",\"eq\",\"\"],[\"data.registration_status\",\"eq\",\"PENDING\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.01\",\"noStore\":true,\"operation\":\"register\",\"ownUser\":\"subject\",\"seq\":10,\"status\":200},\"LIVE-02.02 PENDING Login denied\":{\"actor\":\"public\",\"checks\":[],\"code\":\"LF\",\"cookies\":\"none\",\"id\":\"LIVE-02.02\",\"noStore\":true,\"operation\":\"login\",\"seq\":11,\"status\":401},\"LIVE-02.03 Read current subject Version\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[[\"data.version\",\"version\",null],[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.03\",\"noStore\":true,\"operation\":\"user\",\"owner\":\"subject\",\"seq\":12,\"status\":200},\"LIVE-02.04 Activate owned subject\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[[\"data.status\",\"eq\",\"ACTIVE\"],[\"data.changed\",\"eq\",true],[\"data.version\",\"version\",null],[\"data.user_id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.04\",\"key\":true,\"noStore\":true,\"operation\":\"user-status\",\"owner\":\"subject\",\"seq\":13,\"status\":200,\"version\":\"subject_version\"},\"LIVE-02.05 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-02.05\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":14,\"sessionTarget\":false,\"status\":200},\"LIVE-02.06 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.06\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":15,\"status\":200},\"LIVE-02.07 Update own profile\":{\"actor\":\"subject\",\"checks\":[[\"data.changed\",\"eq\",true],[\"data.version\",\"version\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.07\",\"noStore\":false,\"operation\":\"my-profile\",\"owner\":\"subject\",\"seq\":16,\"status\":200},\"LIVE-02.08 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.08\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":17,\"status\":200},\"LIVE-02.09 Read current subject Version\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[[\"data.version\",\"version\",null],[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.09\",\"noStore\":true,\"operation\":\"user\",\"owner\":\"subject\",\"seq\":18,\"status\":200},\"LIVE-02.10 Operator updates owned profile\":{\"actor\":\"operator\",\"capture\":{\"subject.profile_version\":\"data.user.version\"},\"checks\":[[\"data.changed\",\"eq\",true],[\"data.user.id\",\"id\",\"@state.subject.id\"],[\"data.user.version\",\"version\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.10\",\"key\":true,\"noStore\":true,\"operation\":\"user-profile\",\"owner\":\"subject\",\"seq\":19,\"status\":200,\"version\":\"subject_version\"},\"LIVE-02.10a Replay identical profile command\":{\"actor\":\"operator\",\"checks\":[[\"data.user.id\",\"id\",\"@state.subject.id\"],[\"data.user.version\",\"eq\",\"@state.subject.profile_version\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.10a\",\"key\":true,\"noStore\":true,\"operation\":\"user-profile\",\"owner\":\"subject\",\"replay\":\"LIVE-02.10\",\"seq\":20,\"status\":200,\"version\":\"subject_version\"},\"LIVE-02.10b Changed profile with same key conflicts\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"IC\",\"conflict\":\"LIVE-02.10\",\"cookies\":\"none\",\"id\":\"LIVE-02.10b\",\"key\":true,\"noStore\":true,\"operation\":\"user-profile\",\"owner\":\"subject\",\"seq\":21,\"status\":409,\"version\":\"subject_version\"},\"LIVE-02.10c Reject stale user Version\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"VC\",\"cookies\":\"none\",\"id\":\"LIVE-02.10c\",\"key\":true,\"noStore\":true,\"operation\":\"user-profile\",\"owner\":\"subject\",\"seq\":22,\"status\":409,\"version\":\"subject_version\"},\"LIVE-02.11 Read current subject Version\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[[\"data.version\",\"version\",null],[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-02.11\",\"noStore\":true,\"operation\":\"user\",\"owner\":\"subject\",\"seq\":23,\"status\":200},\"LIVE-03.01 Create owned restricted account\":{\"actor\":\"operator\",\"capture\":{\"restricted.id\":\"data.user.id\",\"restricted.version\":\"data.user.version\"},\"checks\":[[\"data.user.status\",\"eq\",\"PENDING\"],[\"data.user.must_change_password\",\"eq\",true],[\"data.user.version\",\"version\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-03.01\",\"key\":true,\"noStore\":true,\"operation\":\"user-create\",\"ownUser\":\"restricted\",\"seq\":24,\"status\":200},\"LIVE-03.02 Activate restricted account\":{\"actor\":\"operator\",\"capture\":{\"restricted.version\":\"data.version\"},\"checks\":[[\"data.status\",\"eq\",\"ACTIVE\"],[\"data.changed\",\"eq\",true]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-03.02\",\"key\":true,\"noStore\":true,\"operation\":\"user-status\",\"owner\":\"restricted\",\"seq\":25,\"status\":200,\"version\":\"restricted_version\"},\"LIVE-03.03 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-03.03\",\"jar\":true,\"login\":\"restricted\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":true,\"seq\":26,\"sessionTarget\":false,\"status\":200},\"LIVE-03.04 Restricted Me\":{\"actor\":\"restricted\",\"checks\":[[\"data.id\",\"id\",\"@state.restricted.id\"],[\"data.must_change_password\",\"eq\",true]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-03.04\",\"me\":\"restricted\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":27,\"status\":200},\"LIVE-03.05 Restricted management denied\":{\"actor\":\"restricted\",\"checks\":[],\"code\":\"FB\",\"cookies\":\"none\",\"id\":\"LIVE-03.05\",\"noStore\":true,\"operation\":\"roles\",\"seq\":28,\"status\":403},\"LIVE-03.06 Restricted user changes password\":{\"actor\":\"restricted\",\"checks\":[[\"data.changed\",\"eq\",true],[\"data.login_required\",\"eq\",true]],\"code\":\"SS\",\"cookies\":\"delete\",\"id\":\"LIVE-03.06\",\"jar\":true,\"noStore\":true,\"operation\":\"password\",\"owner\":\"restricted\",\"seq\":29,\"status\":200},\"LIVE-03.07 restricted Me\":{\"actor\":\"restricted\",\"checks\":[],\"code\":\"SI\",\"cookies\":\"none\",\"id\":\"LIVE-03.07\",\"me\":null,\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":30,\"status\":401},\"LIVE-03.08 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-03.08\",\"jar\":true,\"login\":\"restricted\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":31,\"sessionTarget\":false,\"status\":200},\"LIVE-03.09 restricted Me\":{\"actor\":\"restricted\",\"checks\":[[\"data.id\",\"id\",\"@state.restricted.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-03.09\",\"me\":\"restricted\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":32,\"status\":200},\"LIVE-04.01 Custom role in IAM is protected\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"SAP\",\"cookies\":\"none\",\"id\":\"LIVE-04.01\",\"key\":true,\"noStore\":true,\"operation\":\"role-create\",\"seq\":33,\"status\":409},\"LIVE-04.04 Read IAM member role without mutation\":{\"actor\":\"operator\",\"checks\":[[\"data.role.id\",\"id\",\"@state.referenceRole.id\"],[\"data.role.code\",\"eq\",\"iam.member\"],[\"data.role.is_system\",\"eq\",true],[\"data.role.version\",\"eq\",\"@state.referenceRole.version\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-04.04\",\"noStore\":true,\"operation\":\"role\",\"referenceRoleRead\":true,\"seq\":34,\"status\":200},\"LIVE-05.01 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-05.01\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":35,\"sessionTarget\":false,\"status\":200},\"LIVE-05.02 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.02\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":36,\"status\":200},\"LIVE-05.03 Read current subject Version\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[[\"data.version\",\"version\",null],[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.03\",\"noStore\":true,\"operation\":\"user\",\"owner\":\"subject\",\"seq\":37,\"status\":200},\"LIVE-05.04 Evaluate IAM permission denied\":{\"actor\":\"subject\",\"checks\":[[\"data.allowed\",\"eq\",false],[\"data.reason\",\"eq\",\"PERMISSION_MISSING\"],[\"data.user_id\",\"id\",\"@state.subject.id\"],[\"data.user_version\",\"version\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.04\",\"noStore\":true,\"operation\":\"access-evaluation\",\"owner\":\"subject\",\"seq\":38,\"status\":200},\"LIVE-05.05 Read owned IAM assignments\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.05\",\"noStore\":true,\"operation\":\"user-roles\",\"owner\":\"subject\",\"page\":true,\"seq\":39,\"status\":200},\"LIVE-05.06 Granting IAM application access is protected\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"AASP\",\"cookies\":\"none\",\"id\":\"LIVE-05.06\",\"key\":true,\"noStore\":true,\"operation\":\"user-application-grant\",\"owner\":\"subject\",\"seq\":40,\"status\":409,\"systemAccessDenied\":true,\"version\":\"subject_version\"},\"LIVE-05.11 Verify user Version after denied grant\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"],[\"data.version\",\"eq\",\"@state.subject.version\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.11\",\"noStore\":true,\"operation\":\"user\",\"owner\":\"subject\",\"seq\":41,\"status\":200},\"LIVE-05.12 Read owned IAM access history\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.12\",\"noStore\":true,\"operation\":\"user-applications\",\"owner\":\"subject\",\"page\":true,\"seq\":42,\"status\":200},\"LIVE-05.13 Describe own effective permissions\":{\"actor\":\"subject\",\"checks\":[[\"data.user_id\",\"id\",\"@state.subject.id\"],[\"data.version\",\"version\",null],[\"data.permissions\",\"array\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.13\",\"missingPermission\":true,\"noStore\":true,\"operation\":\"my-effective\",\"owner\":\"subject\",\"seq\":43,\"status\":200},\"LIVE-05.14 Describe owned target effective permissions\":{\"actor\":\"operator\",\"checks\":[[\"data.user_id\",\"id\",\"@state.subject.id\"],[\"data.version\",\"version\",null],[\"data.permissions\",\"array\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.14\",\"missingPermission\":true,\"noStore\":true,\"operation\":\"user-effective\",\"owner\":\"subject\",\"seq\":44,\"status\":200},\"LIVE-05.15 Evaluate operator IAM permission allowed\":{\"actor\":\"operator\",\"checks\":[[\"data.allowed\",\"eq\",true],[\"data.reason\",\"eq\",\"ALLOWED\"],[\"data.user_id\",\"id\",\"@state.operator.id\"],[\"data.user_version\",\"version\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.15\",\"noStore\":true,\"operation\":\"access-evaluation\",\"seq\":45,\"status\":200},\"LIVE-05.22 Revoking IAM application access is protected\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"AASP\",\"cookies\":\"none\",\"id\":\"LIVE-05.22\",\"key\":true,\"noStore\":true,\"operation\":\"user-application-revoke\",\"owner\":\"subject\",\"seq\":46,\"status\":409,\"systemAccessDenied\":true,\"version\":\"subject_version\"},\"LIVE-05.23 Evaluate IAM permission denied\":{\"actor\":\"subject\",\"checks\":[[\"data.allowed\",\"eq\",false],[\"data.reason\",\"eq\",\"PERMISSION_MISSING\"],[\"data.user_id\",\"id\",\"@state.subject.id\"],[\"data.user_version\",\"version\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.23\",\"noStore\":true,\"operation\":\"access-evaluation\",\"owner\":\"subject\",\"seq\":47,\"status\":200},\"LIVE-05.24 Read unchanged IAM access history\":{\"actor\":\"operator\",\"checks\":[[\"data.version\",\"eq\",\"@state.subject.version\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-05.24\",\"noStore\":true,\"operation\":\"user-applications\",\"owner\":\"subject\",\"page\":true,\"seq\":48,\"status\":200},\"LIVE-06.01 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-06.01\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":49,\"sessionTarget\":true,\"status\":200},\"LIVE-06.02 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.02\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":50,\"status\":200},\"LIVE-06.03 List own sessions\":{\"actor\":\"subject\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.03\",\"noStore\":true,\"operation\":\"my-sessions\",\"owner\":\"subject\",\"page\":true,\"seq\":51,\"sessionList\":true,\"status\":200},\"LIVE-06.04 Revoke own current session\":{\"actor\":\"subject\",\"checks\":[[\"data.changed\",\"eq\",true]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.04\",\"noStore\":true,\"operation\":\"my-session-revoke\",\"owner\":\"subject\",\"seq\":52,\"sessionOwned\":true,\"status\":200},\"LIVE-06.05 subject Me\":{\"actor\":\"subject\",\"checks\":[],\"code\":\"SI\",\"cookies\":\"none\",\"id\":\"LIVE-06.05\",\"me\":null,\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":53,\"status\":401},\"LIVE-06.06 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-06.06\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":54,\"sessionTarget\":false,\"status\":200},\"LIVE-06.07 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.07\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":55,\"status\":200},\"LIVE-06.08 Revoke all own sessions\":{\"actor\":\"subject\",\"checks\":[[\"data.changed\",\"eq\",true],[\"data.login_required\",\"eq\",true]],\"code\":\"SS\",\"cookies\":\"delete\",\"id\":\"LIVE-06.08\",\"jar\":true,\"noStore\":true,\"operation\":\"my-sessions-revoke-all\",\"owner\":\"subject\",\"seq\":56,\"status\":200},\"LIVE-06.09 subject Me\":{\"actor\":\"subject\",\"checks\":[],\"code\":\"SI\",\"cookies\":\"none\",\"id\":\"LIVE-06.09\",\"me\":null,\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":57,\"status\":401},\"LIVE-06.10 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-06.10\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":58,\"sessionTarget\":true,\"status\":200},\"LIVE-06.11 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.11\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":59,\"status\":200},\"LIVE-06.12 Operator lists owned target sessions\":{\"actor\":\"operator\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.12\",\"noStore\":true,\"operation\":\"user-sessions\",\"owner\":\"subject\",\"page\":true,\"seq\":60,\"sessionList\":true,\"status\":200},\"LIVE-06.13 Operator revokes owned target session\":{\"actor\":\"operator\",\"checks\":[[\"data.changed\",\"eq\",true]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.13\",\"key\":true,\"noStore\":true,\"operation\":\"user-session-revoke\",\"owner\":\"subject\",\"seq\":61,\"sessionOwned\":true,\"status\":200},\"LIVE-06.14 subject Me\":{\"actor\":\"subject\",\"checks\":[],\"code\":\"SI\",\"cookies\":\"none\",\"id\":\"LIVE-06.14\",\"me\":null,\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":62,\"status\":401},\"LIVE-06.15 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-06.15\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":63,\"sessionTarget\":false,\"status\":200},\"LIVE-06.16 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.16\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":64,\"status\":200},\"LIVE-06.17 Read current subject Version\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[[\"data.version\",\"version\",null],[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.17\",\"noStore\":true,\"operation\":\"user\",\"owner\":\"subject\",\"seq\":65,\"status\":200},\"LIVE-06.18 Operator revokes all owned target sessions\":{\"actor\":\"operator\",\"capture\":{\"subject.version\":\"data.version\"},\"checks\":[[\"data.changed\",\"eq\",true],[\"data.version\",\"version\",null]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-06.18\",\"key\":true,\"noStore\":true,\"operation\":\"user-sessions-revoke-all\",\"owner\":\"subject\",\"seq\":66,\"status\":200,\"version\":\"subject_version\"},\"LIVE-06.19 subject Me\":{\"actor\":\"subject\",\"checks\":[],\"code\":\"SI\",\"cookies\":\"none\",\"id\":\"LIVE-06.19\",\"me\":null,\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":67,\"status\":401},\"LIVE-07.01 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-07.01\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":68,\"sessionTarget\":false,\"status\":200},\"LIVE-07.02 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-07.02\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":69,\"status\":200},\"LIVE-07.03 Bootstrap bound CSRF\":{\"actor\":\"public\",\"checks\":[[\"data.csrf_token\",\"present\",null]],\"code\":\"SS\",\"cookies\":\"csrf\",\"id\":\"LIVE-07.03\",\"jar\":true,\"noStore\":true,\"operation\":\"csrf\",\"saveCsrf\":true,\"seq\":70,\"status\":200},\"LIVE-07.04 Missing CSRF header denied\":{\"actor\":\"public\",\"checks\":[],\"code\":\"FB\",\"cookies\":\"none\",\"csrf\":\"missing\",\"id\":\"LIVE-07.04\",\"jar\":true,\"noStore\":true,\"operation\":\"refresh\",\"seq\":71,\"status\":403},\"LIVE-07.05 Incorrect CSRF header denied\":{\"actor\":\"public\",\"checks\":[],\"code\":\"FB\",\"cookies\":\"none\",\"csrf\":\"wrong\",\"id\":\"LIVE-07.05\",\"jar\":true,\"noStore\":true,\"operation\":\"refresh\",\"seq\":72,\"status\":403},\"LIVE-07.06 Refresh rotates session proof\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"csrf\":\"current\",\"id\":\"LIVE-07.06\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"refresh\",\"seq\":73,\"status\":200},\"LIVE-07.07 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-07.07\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":74,\"status\":200},\"LIVE-07.08 Old CSRF with new refresh denied\":{\"actor\":\"public\",\"checks\":[],\"code\":\"FB\",\"cookies\":\"none\",\"csrf\":\"old\",\"id\":\"LIVE-07.08\",\"jar\":true,\"noStore\":true,\"operation\":\"refresh\",\"seq\":75,\"status\":403},\"LIVE-07.09 Cookie Logout\":{\"actor\":\"public\",\"checks\":[[\"data.changed\",\"eq\",true]],\"code\":\"SS\",\"cookies\":\"delete\",\"csrf\":\"current\",\"id\":\"LIVE-07.09\",\"jar\":true,\"noStore\":true,\"operation\":\"logout\",\"seq\":76,\"status\":200},\"LIVE-07.10 subject Me\":{\"actor\":\"subject\",\"checks\":[],\"code\":\"SI\",\"cookies\":\"none\",\"id\":\"LIVE-07.10\",\"me\":null,\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":77,\"status\":401},\"LIVE-07.11 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-07.11\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":78,\"sessionTarget\":false,\"status\":200},\"LIVE-07.12 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-07.12\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":79,\"status\":200},\"LIVE-07.13 Bearer Logout\":{\"actor\":\"subject\",\"checks\":[[\"data.changed\",\"eq\",true]],\"code\":\"SS\",\"cookies\":\"delete\",\"id\":\"LIVE-07.13\",\"noStore\":true,\"operation\":\"logout\",\"owner\":\"subject\",\"seq\":80,\"status\":200},\"LIVE-07.14 subject Me\":{\"actor\":\"subject\",\"checks\":[],\"code\":\"SI\",\"cookies\":\"none\",\"id\":\"LIVE-07.14\",\"me\":null,\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":81,\"status\":401},\"LIVE-08.01 Missing bearer denied\":{\"actor\":\"public\",\"checks\":[],\"code\":\"UA\",\"cookies\":\"none\",\"id\":\"LIVE-08.01\",\"noStore\":false,\"operation\":\"me\",\"seq\":82,\"status\":401},\"LIVE-08.02 Malformed bearer denied\":{\"actor\":\"malformed\",\"checks\":[],\"code\":\"SI\",\"cookies\":\"none\",\"id\":\"LIVE-08.02\",\"noStore\":false,\"operation\":\"me\",\"seq\":83,\"status\":401},\"LIVE-08.03 Unlisted Origin denied\":{\"actor\":\"public\",\"checks\":[],\"code\":\"FB\",\"cookies\":\"none\",\"deniedOrigin\":true,\"id\":\"LIVE-08.03\",\"noStore\":true,\"operation\":\"login\",\"seq\":84,\"status\":403},\"LIVE-08.04 Malformed JSON denied\":{\"actor\":\"public\",\"checks\":[],\"code\":\"BR\",\"cookies\":\"none\",\"id\":\"LIVE-08.04\",\"malformedBody\":true,\"noStore\":true,\"operation\":\"register\",\"seq\":85,\"status\":400},\"LIVE-08.05 Invalid fields denied\":{\"actor\":\"public\",\"checks\":[],\"code\":\"BR\",\"cookies\":\"none\",\"id\":\"LIVE-08.05\",\"noStore\":true,\"operation\":\"register\",\"seq\":86,\"status\":400},\"LIVE-08.06 Subject Login\":{\"actor\":\"public\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"issue\",\"id\":\"LIVE-08.06\",\"jar\":true,\"login\":\"subject\",\"noStore\":true,\"operation\":\"login\",\"resetCookies\":true,\"restricted\":false,\"seq\":87,\"sessionTarget\":false,\"status\":200},\"LIVE-08.07 subject Me\":{\"actor\":\"subject\",\"checks\":[[\"data.id\",\"id\",\"@state.subject.id\"]],\"code\":\"SS\",\"cookies\":\"none\",\"id\":\"LIVE-08.07\",\"me\":\"subject\",\"meRequest\":true,\"noStore\":false,\"operation\":\"me\",\"seq\":88,\"status\":200},\"LIVE-08.08 Missing exact user permission denied\":{\"actor\":\"subject\",\"checks\":[],\"code\":\"FB\",\"cookies\":\"none\",\"id\":\"LIVE-08.08\",\"noStore\":true,\"operation\":\"roles\",\"seq\":89,\"status\":403},\"LIVE-09.01 Correlate owned profile update audit\":{\"actor\":\"operator\",\"audit\":true,\"auditAction\":\"USER_PROFILE_UPDATED\",\"checks\":[],\"code\":\"SS\",\"cookies\":\"none\",\"final\":true,\"id\":\"LIVE-09.01\",\"noStore\":true,\"operation\":\"audit\",\"owner\":\"subject\",\"page\":true,\"seq\":90,\"status\":200}}",
+      "type": "string"
+    },
+    {
+      "key": "required_permissions",
+      "value": "[\"iam.user.read\", \"iam.user.create\", \"iam.user.update\", \"iam.user.status.update\", \"iam.role.read\", \"iam.role.create\", \"iam.role.update\", \"iam.role.permission.update\", \"iam.user.role.grant\", \"iam.user.role.revoke\", \"iam.user.application.grant\", \"iam.user.application.revoke\", \"iam.permission.read\", \"iam.session.read\", \"iam.session.revoke\", \"iam.audit.read\"]",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// All business calls are visible collection items. No background HTTP requests.",
+          "(function () {",
+          "    const vars = pm.variables;",
+          "    const env = pm.environment;",
+          "    if (env.get('execution_mode') === 'manual') {",
+          "        const token = env.get('access_token') || '';",
+          "        vars.set('active_bearer', token ? 'Bearer ' + token.replace(/^Bearer\\s+/i, '') : '');",
+          "        return; // Ordinary Send: no acceptance state, generated fixtures or prerequisite skips.",
+          "    }",
+          "    const meta = JSON.parse(pm.collectionVariables.get('acceptance_steps'))[pm.info.requestName];",
+          "    let state;",
+          "    function save() {",
+          "        vars.set('iam_state', JSON.stringify(state));",
+          "        if (env.get('execution_mode') === 'acceptance') env.set('manual_state', JSON.stringify(state));",
+          "    }",
+          "    function stop(reason) {",
+          "        state = state || { cursor: -1 };",
+          "        state.halted = true;",
+          "        if (!state.failure) state.failure = { step: meta ? meta.id : 'unknown', reason: reason };",
+          "        vars.set('active_bearer', '');",
+          "        save();",
+          "        pm.execution.setNextRequest(null);",
+          "        console.error('Acceptance stopped: ' + reason); // Controlled prerequisite reason only; never log inputs, state or responses.",
+          "        pm.execution.skipRequest();",
+          "        throw new Error('Acceptance stopped: ' + reason); // Never include server bodies or credentials.",
+          "    }",
+          "    function need(condition, reason) { if (!condition) stop(reason); }",
+          "    function value(key) { const v = vars.get(key); return v === undefined ? env.get(key) : v; }",
+          "    function positive(v) { return /^[1-9][0-9]*$/.test(String(v)); }",
+          "    try {",
+          "        need(!!meta, 'unknown request');",
+          "        const raw = env.get('execution_mode') === 'acceptance' ? env.get('manual_state') : vars.get('iam_state');",
+          "        state = raw ? JSON.parse(raw) : null;",
+          "        const base = env.get('base_url') || '';",
+          "        need(/^https:\\/\\/(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[1-9][0-9]{0,4})?$/.test(base), 'base_url must be a loopback HTTPS origin');",
+          "        need(/^https:\\/\\/[^/\\s?#@]+$/.test(env.get('origin') || ''), 'configured HTTPS origin required');",
+          "        need(['runner', 'acceptance'].includes(env.get('execution_mode')), 'select manual, acceptance or runner mode');",
+          "        if (meta.init) {",
+          "            need(!state, 'clear prior private state before a new run');",
+          "            ['admin_email', 'admin_password', 'subject_password', 'new_subject_password', 'application_code', 'permission_code'].forEach(k => need(!!env.get(k), 'missing required input: ' + k));",
+          "            need(env.get('subject_password') !== env.get('new_subject_password'), 'subject passwords must differ');",
+          "            need(/^[a-z][a-z0-9_]{0,49}$/.test(env.get('application_code')), 'invalid application code');",
+          "            need(env.get('application_code') === 'iam' && env.get('permission_code') === 'iam.user.read', 'select iam and iam.user.read for this profile');",
+          "            ['application_page', 'permission_page'].forEach(k => need(/^[1-9][0-9]*$/.test(env.get(k) || ''), 'catalog page required'));",
+          "            need(/^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){2,}$/.test(env.get('permission_code')) && env.get('permission_code').length <= 150, 'invalid permission code');",
+          "            need(env.get('permission_code').startsWith(env.get('application_code') + '.'), 'permission namespace differs');",
+          "            const run = (env.get('run_id') || vars.replaceIn('{{$guid}}').replace(/-/g, '').slice(0, 12));",
+          "            need(/^[a-z0-9]{8,16}$/.test(run), 'run_id must be 8-16 lowercase letters/digits');",
+          "            state = { run: run, cursor: 0, started: new Date().toISOString(), base: base, origin: env.get('origin'), app: env.get('application_code'), permission: env.get('permission_code'), referenceRole: {}, operator: {}, subject: {}, restricted: {}, role: {}, ownedUsers: [], ownedRoles: [], ownedSessions: [], commands: {}, results: [] };",
+          "        }",
+          "        need(!!state && !state.halted, 'missing or halted state');",
+          "        need(state.base === base && state.origin === env.get('origin') && state.app === env.get('application_code') && state.permission === env.get('permission_code'), 'target or selectors changed during run');",
+          "        need(state.cursor === meta.seq, 'run requests in documented order');",
+          "        if (meta.actor === 'operator') need(!!state.operator.token && (meta.operatorMe || positive(state.operator.id)), 'verified operator required');",
+          "        if (meta.actor === 'subject' || meta.actor === 'restricted') {",
+          "            need(!!state[meta.actor].token && (meta.meRequest || state[meta.actor].verified), 'verified subject required');",
+          "        }",
+          "        if (meta.owner) need(state.ownedUsers.includes(String(state[meta.owner].id)) && String(state[meta.owner].id) !== String(state.operator.id), 'target is not a run-owned subject');",
+          "        if (meta.roleTarget) need(state.ownedRoles.includes(String(state.role.id)), 'target is not a run-owned role');",
+          "        if (meta.referenceRoleRead || meta.systemAccessDenied) need(state.referenceRole && positive(state.referenceRole.id) && state.referenceRole.code === 'iam.member', 'verified read-only IAM member role required');",
+          "        if (meta.sessionOwned) need(state.ownedSessions.includes(state.session_target), 'session is not run-owned');",
+          "        const bearer = meta.actor === 'malformed' ? 'invalid' : (state[meta.actor] || {}).token;",
+          "        vars.set('active_bearer', bearer ? (meta.actor === 'malformed' ? bearer : 'Bearer ' + bearer) : '');",
+          "        const values = { run_id: state.run, subject_email: 'e2e' + state.run + 'a@example.test', restricted_email: 'e2e' + state.run + 'b@example.test', role_code: state.app + '.e2e_' + state.run, reason: 'Local acceptance ' + state.run, operator_id: state.operator.id, subject_id: state.subject.id, restricted_id: state.restricted.id, role_id: state.role.id, reference_role_id: state.referenceRole && state.referenceRole.id, subject_version: state.subject.version, restricted_version: state.restricted.version, role_version: meta.stale ? state.role.stale_version : state.role.version, session_target: state.session_target, started: state.started, old_csrf: state.old_csrf, csrf_proof: meta.csrf === 'old' ? state.old_csrf : meta.csrf === 'wrong' ? 'invalid-proof' : state.csrf };",
+          "        Object.keys(values).forEach(k => vars.set(k, values[k] === undefined ? '' : String(values[k])));",
+          "        if (meta.version) need(positive(value(meta.version)), 'missing target Version');",
+          "        if (meta.key) {",
+          "            vars.set('command_key', state.run + ':' + (meta.replay || meta.conflict || meta.id));",
+          "        } else vars.set('command_key', '');",
+          "        function resolve(v) {",
+          "            if (Array.isArray(v)) return v.map(resolve);",
+          "            if (v && typeof v === 'object') { Object.keys(v).forEach(k => v[k] = resolve(v[k])); return v; }",
+          "            if (typeof v !== 'string') return v;",
+          "            return v.replace(/\\{\\{([a-z_]+)\\}\\}/g, (_, k) => { const x = value(k); need(x !== undefined && x !== '', 'missing body input: ' + k); return String(x); });",
+          "        }",
+          "        if (pm.request.body && pm.request.body.mode === 'raw' && !meta.malformedBody) pm.request.body.update({ mode: 'raw', raw: JSON.stringify(resolve(JSON.parse(pm.request.body.raw))) });",
+          "        const url = vars.replaceIn(pm.request.url.toString());",
+          "        need(url.startsWith(base + '/'), 'request target differs from selected origin');",
+          "        need(!/\\{\\{/.test(url), 'unresolved target input');",
+          "        if (meta.key) {",
+          "            const tuple = { actor: meta.actor, method: pm.request.method, url: url, version: meta.version ? value(meta.version) : '', body: pm.request.body ? pm.request.body.raw : '', key: value('command_key') };",
+          "            if (meta.replay || meta.conflict) {",
+          "                const prior = state.commands[meta.replay || meta.conflict];",
+          "                need(!!prior, 'original command tuple missing');",
+          "                need(prior.actor === tuple.actor && prior.method === tuple.method && prior.url === tuple.url && prior.key === tuple.key && prior.version === tuple.version, 'replay command context changed');",
+          "                need(meta.replay ? prior.body === tuple.body : prior.body !== tuple.body, 'replay/conflict payload differs from intended case');",
+          "            } else {",
+          "                need(!state.commands[meta.id], 'command already attempted; no automatic retry');",
+          "                state.commands[meta.id] = tuple;",
+          "            }",
+          "        }",
+          "        state.pending = meta.id;",
+          "        save();",
+          "        if (meta.resetCookies) {",
+          "            const jar = pm.cookies.jar();",
+          "            jar.unset(base + '/api/v1/auth', '__Secure-refresh', function (err) {",
+          "                if (err) return stop('auth-cookie reset failed');",
+          "                jar.unset(base + '/api/v1/auth', '__Secure-csrf', function (err2) { if (err2) stop('CSRF-cookie reset failed'); });",
+          "            });",
+          "        }",
+          "    } catch (error) {",
+          "        if (!state || !state.halted) stop('invalid prerequisite or script state');",
+          "        throw error;",
+          "    }",
+          "}());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(function () {",
+          "    const vars = pm.variables;",
+          "    const env = pm.environment;",
+          "    if (env.get('execution_mode') === 'manual') return; // Preserve the real response; no acceptance assertions or state writes.",
+          "    const meta = JSON.parse(pm.collectionVariables.get('acceptance_steps'))[pm.info.requestName];",
+          "    let state = JSON.parse(vars.get('iam_state') || '{}');",
+          "    function save() {",
+          "        vars.set('iam_state', JSON.stringify(state));",
+          "        if (env.get('execution_mode') === 'acceptance') env.set('manual_state', JSON.stringify(state));",
+          "    }",
+          "    function requireThat(ok, reason) { if (!ok) { const error = new Error(reason); error.safeAcceptanceReason = true; throw error; } }",
+          "    function at(object, path) { return path.split('.').reduce((o, k) => o === undefined || o === null ? undefined : o[k], object); }",
+          "    function set(path, value) { const keys = path.split('.'); const last = keys.pop(); let dst = state; keys.forEach(k => dst = dst[k]); dst[last] = value; }",
+          "    // Quote only large integer JSON tokens outside strings before parsing. Preserve exact IDs.",
+          "    function preciseJSON(text) {",
+          "        let out = '', i = 0;",
+          "        while (i < text.length) {",
+          "            if (text[i] === '\"') {",
+          "                const begin = i++;",
+          "                while (i < text.length) { if (text[i] === '\\\\') { i += 2; continue; } if (text[i++] === '\"') break; }",
+          "                out += text.slice(begin, i);",
+          "            } else if (text[i] === '-' || /[0-9]/.test(text[i])) {",
+          "                const m = text.slice(i).match(/^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/);",
+          "                requireThat(!!m, 'invalid numeric response token');",
+          "                const token = m[0]; out += /^-?[0-9]{16,}$/.test(token) ? JSON.stringify(token) : token; i += token.length;",
+          "            } else out += text[i++];",
+          "        }",
+          "        return JSON.parse(out);",
+          "    }",
+          "    function expected(v) {",
+          "        if (typeof v === 'string' && v.startsWith('@state.')) return at(state, v.slice(7));",
+          "        if (typeof v === 'string' && v.startsWith('@env.')) return env.get(v.slice(5));",
+          "        return v;",
+          "    }",
+          "    function checkPrivateFields(body) {",
+          "        const privateKey = /^(?:password|current_password|new_password|refresh_token|password_hash|service_token|x-service-token|csrf_secret)$/i;",
+          "        function visit(value) {",
+          "            if (!value || typeof value !== 'object') return;",
+          "            Object.keys(value).forEach(key => {",
+          "                const messages = value[key];",
+          "                if (!privateKey.test(key)) { visit(messages); return; }",
+          "                const validationLabel = value === body.errors && meta.status === 400 && ['password', 'current_password', 'new_password'].includes(key);",
+          "                requireThat(validationLabel && Array.isArray(messages) && messages.every(message => typeof message === 'string'), 'private response field exposed');",
+          "                ['admin_password', 'subject_password', 'new_subject_password'].map(key => env.get(key)).filter(secret => typeof secret === 'string' && secret.length > 0).forEach(secret => {",
+          "                    requireThat(messages.every(message => !message.includes(secret)), 'credential exposed in validation message');",
+          "                });",
+          "            });",
+          "        }",
+          "        visit(body);",
+          "    }",
+          "    function checkCookies(mode, data) {",
+          "        const all = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value);",
+          "        if (mode === 'none') { requireThat(all.length === 0, 'unexpected Set-Cookie'); return; }",
+          "        const names = mode === 'csrf' ? ['__Secure-csrf'] : ['__Secure-refresh', '__Secure-csrf'];",
+          "        requireThat(all.length === names.length, 'cookie count differs');",
+          "        names.forEach(name => {",
+          "            const matches = all.filter(v => v.startsWith(name + '='));",
+          "            requireThat(matches.length === 1, 'cookie missing or duplicate');",
+          "            const h = matches[0];",
+          "            requireThat(/;\\s*Secure(?:;|$)/i.test(h) && /;\\s*SameSite=Lax(?:;|$)/i.test(h) && /;\\s*Path=\\/api\\/v1\\/auth(?:;|$)/i.test(h) && !/;\\s*Domain=/i.test(h), 'cookie security attributes differ');",
+          "            requireThat(/;\\s*HttpOnly(?:;|$)/i.test(h) === (name === '__Secure-refresh'), 'cookie HttpOnly differs');",
+          "            if (mode === 'delete') requireThat(h.startsWith(name + '=;') && (/Max-Age=0/i.test(h) || /Expires=/i.test(h)), 'cookie was not removed');",
+          "            else requireThat(!h.startsWith(name + '=;'), 'empty issued cookie');",
+          "            if (mode === 'issue') {",
+          "                const age = h.match(/;\\s*Max-Age=([0-9]+)/i);",
+          "                requireThat(age && Number(age[1]) > 0 && Number(age[1]) <= Math.ceil((Date.parse(data.session_expires_at) - Date.now()) / 1000), 'cookie lifetime exceeds session');",
+          "            }",
+          "            if (name === '__Secure-csrf' && mode !== 'delete') state.csrf = h.slice(name.length + 1).split(';')[0];",
+          "            if (name === '__Secure-refresh' && mode === 'issue' && meta.login !== 'operator') {",
+          "                const hash = require('crypto-js').SHA256(h.slice(name.length + 1).split(';')[0]).toString();",
+          "                if (meta.operation === 'refresh') requireThat(state.refresh_digest && state.refresh_digest !== hash, 'refresh credential did not rotate');",
+          "                state.refresh_digest = hash;",
+          "            }",
+          "        });",
+          "    }",
+          "    try {",
+          "        requireThat(state.pending === meta.id && state.cursor === meta.seq && !state.halted, 'response has no eligible request');",
+          "        requireThat(pm.response.code === meta.status, 'unexpected HTTP status');",
+          "        const body = preciseJSON(pm.response.text());",
+          "        if (meta.operation === 'liveness') requireThat(body.status === 'OK', 'liveness body differs');",
+          "        else {",
+          "            requireThat(body.code === meta.code, 'unexpected public code');",
+          "            if (meta.status === 200) requireThat(body.data && typeof body.data === 'object', 'success data missing');",
+          "            checkPrivateFields(body);",
+          "        }",
+          "        if (meta.noStore) requireThat(pm.response.headers.get('Cache-Control') === 'no-store', 'no-store missing');",
+          "        if (meta.cookies) checkCookies(meta.cookies, body.data);",
+          "        if (meta.page) {",
+          "            requireThat(Array.isArray(body.data.items), 'page items missing');",
+          "            ['page','limit','total','total_pages','has_next','has_prev','next_cursor'].forEach(k => requireThat(body.data[k] !== undefined, 'page metadata missing'));",
+          "        }",
+          "        (meta.checks || []).forEach(c => {",
+          "            const actual = at(body, c[0]), want = expected(c[2]);",
+          "            if (c[1] === 'eq') requireThat(actual === want, 'response field differs: ' + c[0]);",
+          "            if (c[1] === 'id') requireThat(String(actual) === String(want), 'response identity differs: ' + c[0]);",
+          "            if (c[1] === 'array') requireThat(Array.isArray(actual), 'response array missing: ' + c[0]);",
+          "            if (c[1] === 'version') requireThat(typeof actual === 'string' && /^[1-9][0-9]*$/.test(actual), 'Version must be an exact positive decimal string');",
+          "            if (c[1] === 'present') requireThat(actual !== undefined && actual !== null && actual !== '', 'required field missing: ' + c[0]);",
+          "        });",
+          "        if (meta.catalog) {",
+          "            const code = meta.catalog === 'application' ? state.app : state.permission;",
+          "            requireThat(body.data.items.some(i => i.code === code || i.value === code), 'selected catalog item absent from this page; select the documented page');",
+          "        }",
+          "        if (meta.operation === 'register' && meta.status === 200) requireThat(JSON.stringify(Object.keys(body.data).sort()) === JSON.stringify(['registration_id','registration_status','token']), 'registration JSON fields differ');",
+          "        if (meta.operation === 'csrf' && meta.status === 200) requireThat(JSON.stringify(Object.keys(body.data)) === JSON.stringify(['csrf_token']), 'CSRF JSON fields differ');",
+          "        if (meta.referenceRoleCatalog) {",
+          "            const role = body.data.items.find(r => r.code === 'iam.member' && r.application_code === 'iam' && r.is_system === true && r.status === 'ACTIVE');",
+          "            requireThat(role && /^[1-9][0-9]*$/.test(String(role.id)) && typeof role.version === 'string' && /^[1-9][0-9]*$/.test(role.version), 'IAM member role absent from selected catalog page');",
+          "            state.referenceRole = { id: String(role.id), code: role.code, version: role.version };",
+          "        }",
+          "        if (meta.missingPermission) requireThat(!body.data.permissions.some(p => p.code === state.permission), 'subject unexpectedly has administrative IAM permission');",
+          "        if (meta.emptyPermissions) requireThat(body.data.permissions.length === 0, 'permission mapping was not cleared');",
+          "        if (meta.mappedPermission) requireThat(body.data.permissions.length === 1 && body.data.permissions.some(p => p.code === state.permission), 'selected permission not restored');",
+          "        if (meta.effectivePermission) requireThat(body.data.permissions.some(p => p.code === state.permission && p.roles.some(r => String(r.role_id) === state.role.id)), 'owned role contribution missing');",
+          "        if (meta.sessionList) {",
+          "            requireThat(body.data.items.length > 0, 'owned sessions missing');",
+          "            body.data.items.forEach(i => requireThat(String(i.user_id) === state.subject.id, 'session owner differs'));",
+          "            requireThat(body.data.items.some(i => i.id === state.subject.session), 'current subject session missing from selected page');",
+          "        }",
+          "        if (meta.operatorMe) {",
+          "            requireThat(body.data.status === 'ACTIVE' && body.data.must_change_password === false, 'operator must be active and unrestricted');",
+          "            const permissions = body.data.permissions;",
+          "            JSON.parse(pm.collectionVariables.get('required_permissions')).forEach(p => requireThat(permissions && permissions[p] === true, 'operator lacks exact permission: ' + p));",
+          "            requireThat((body.data.roles || []).some(r => String(r.role_code) === '2') || (body.data.role_codes || []).some(r => String(r) === '2'), 'operator lacks legacy ListUsers role');",
+          "        }",
+          "        if (meta.login) {",
+          "            const d = body.data;",
+          "            requireThat(JSON.stringify(Object.keys(d).sort()) === JSON.stringify(['access_expires_at','must_change_password','session_expires_at','session_id','token','token_type']), 'session JSON fields differ');",
+          "            requireThat(d.token_type === 'Bearer' && typeof d.token === 'string' && d.token && typeof d.session_id === 'string' && d.session_id, 'session response incomplete');",
+          "            requireThat(Date.parse(d.access_expires_at) > Date.now() && Date.parse(d.session_expires_at) >= Date.parse(d.access_expires_at), 'session expiry invalid');",
+          "            requireThat(d.must_change_password === !!meta.restricted, 'unexpected password restriction');",
+          "            state[meta.login].token = d.token; state[meta.login].session = d.session_id; state[meta.login].verified = false;",
+          "            if (meta.login !== 'operator') {",
+          "                requireThat(state.ownedUsers.includes(String(state[meta.login].id)), 'Login subject is not owned');",
+          "                if (!state.ownedSessions.includes(d.session_id)) state.ownedSessions.push(d.session_id);",
+          "            }",
+          "            if (meta.sessionTarget) state.session_target = d.session_id;",
+          "        }",
+          "        if (meta.me) state[meta.me].verified = true;",
+          "        if (meta.capture) Object.keys(meta.capture).forEach(key => {",
+          "            const v = at(body, meta.capture[key]); requireThat(v !== undefined && v !== null, 'capture field missing');",
+          "            if (key.endsWith('.version')) requireThat(typeof v === 'string' && /^[1-9][0-9]*$/.test(v), 'invalid captured Version');",
+          "            if (key.endsWith('.id')) requireThat(/^[1-9][0-9]*$/.test(String(v)), 'invalid captured ID');",
+          "            if (key === 'role.version' && state.role.version) state.role.stale_version = state.role.version;",
+          "            set(key, key.endsWith('.id') ? String(v) : v);",
+          "        });",
+          "        if (meta.ownUser) {",
+          "            const id = String(state[meta.ownUser].id); requireThat(id !== String(state.operator.id) && !state.ownedUsers.includes(id), 'created user identity overlaps'); state.ownedUsers.push(id);",
+          "        }",
+          "        if (meta.ownRole) { requireThat(!state.ownedRoles.includes(state.role.id), 'created role overlaps'); state.ownedRoles.push(state.role.id); }",
+          "        if (meta.saveCsrf) state.old_csrf = body.data.csrf_token;",
+          "        if (meta.audit) {",
+          "            requireThat(body.data.items.length > 0, 'expected owned-target audit entry missing');",
+          "            body.data.items.forEach(i => requireThat(i.target_id === state.subject.id && String(i.actor_user_id) === state.operator.id && i.action === meta.auditAction, 'audit correlation differs'));",
+          "        }",
+          "        state.results.push({ step: meta.id, operation: meta.operation, status: 'PASS', http: pm.response.code, code: body.code || '', at: new Date().toISOString() });",
+          "        state.cursor += 1; delete state.pending; save();",
+          "        pm.test(meta.id + ' exact HTTP contract', function () { pm.expect(true).to.equal(true); });",
+          "        if (meta.final) pm.execution.setNextRequest(null);",
+          "    } catch (error) {",
+          "        state = JSON.parse(vars.get('iam_state') || '{}');",
+          "        if (meta.capture) Object.keys(meta.capture).forEach(k => set(k, undefined));",
+          "        if (meta.login) { state[meta.login].token = ''; state[meta.login].verified = false; }",
+          "        if (meta.me) state[meta.me].verified = false;",
+          "        state.halted = true; delete state.pending;",
+          "        const safeReason = error.safeAcceptanceReason ? error.message : 'response parsing or script failure';",
+          "        state.failure = { step: meta.id, reason: safeReason, http: pm.response.code };",
+          "        vars.set('active_bearer', ''); save(); pm.execution.setNextRequest(null);",
+          "        pm.test(meta.id + ' exact HTTP contract', function () { throw new Error(safeReason); });",
+          "    }",
+          "}());"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "LIVE-00",
+      "item": [
+        {
+          "id": "9d89d40d-a65f-5712-8171-e207d0aaa19c",
+          "name": "LIVE-00.01 Initialize run and liveness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-00.01"
+              }
+            ],
+            "url": "{{base_url}}/livez",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: liveness\nScenario: LIVE-00.01\nActor: public\nExpected: 200 SS\nMain spec: \nHTTP source: internal/app/server.go\nExisting scenarios: test/app/test_scenarios/iam_inventory.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "e0c3688e-7ee7-5175-9bc1-a52f63644861",
+          "name": "LIVE-00.02 Operator Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-00.02"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-00.02\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "2eac8402-1d4d-59ca-b055-daf7ce4b9818",
+          "name": "LIVE-00.03 Verify operator authority",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-00.03"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-00.03\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-01",
+      "item": [
+        {
+          "id": "8e2208dd-925a-56b0-936c-2bc6c772fe41",
+          "name": "LIVE-01.01 Legacy admin user list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-01.01"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users?page=1&limit=20",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: users\nScenario: LIVE-01.01\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/auth-service-credentials/spec.md\nHTTP source: internal/features/users/handler/users_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "93a606e2-0227-5784-8faf-4758fa2b2468",
+          "name": "LIVE-01.02 Read selected application catalog page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-01.02"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/applications?page={{application_page}}&limit=100&statuses=ACTIVE",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: applications\nScenario: LIVE-01.02\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/application-catalog/spec.md\nHTTP source: internal/features/applications/handler/applications_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/application_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "a4a0550a-921a-540b-9262-fee5973a6e14",
+          "name": "LIVE-01.03 Application options page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-01.03"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/applications/options?page={{application_page}}&limit=100&statuses=ACTIVE",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: application-options\nScenario: LIVE-01.03\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/application-catalog/spec.md\nHTTP source: internal/features/applications/handler/applications_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/application_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "5e708634-8843-5587-b0ef-beac06e48812",
+          "name": "LIVE-01.04 Read selected permission catalog page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-01.04"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/permissions?page={{permission_page}}&limit=100&application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: permissions\nScenario: LIVE-01.04\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/permission-catalog/spec.md\nHTTP source: internal/features/permissions/handler/permissions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/permission_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "bd18dcac-b01a-549a-8f3e-23fe7e7f93d2",
+          "name": "LIVE-01.05 Permission options page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-01.05"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/permissions/options?page={{permission_page}}&limit=100&application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: permission-options\nScenario: LIVE-01.05\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/permission-catalog/spec.md\nHTTP source: internal/features/permissions/handler/permissions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/permission_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "d23a9508-ce06-511e-80b4-28f9857a4c90",
+          "name": "LIVE-01.06 IAM system role catalog",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-01.06"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/roles?page=1&limit=20&application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: roles\nScenario: LIVE-01.06\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/role-catalog/spec.md\nHTTP source: internal/features/roles/handler/roles_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/role_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "3a36a18e-3557-50c2-bc49-c3fb54cea9ca",
+          "name": "LIVE-01.07 IAM system role options",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-01.07"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/roles/options?page=1&limit=20&application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: role-options\nScenario: LIVE-01.07\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/role-catalog/spec.md\nHTTP source: internal/features/roles/handler/roles_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/role_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-02",
+      "item": [
+        {
+          "id": "afaae296-878a-5aff-a9f8-2cdc4d89c279",
+          "name": "LIVE-02.01 Register owned subject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.01"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/create",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: register\nScenario: LIVE-02.01\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "86af117b-92ca-5955-a5a6-7ffeaabb9c3e",
+          "name": "LIVE-02.02 PENDING Login denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.02"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-02.02\nActor: public\nExpected: 401 LF\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "34474623-b649-588e-9cd6-e9428fe70d0e",
+          "name": "LIVE-02.03 Read current subject Version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.03"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user\nScenario: LIVE-02.03\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-detail/spec.md\nHTTP source: internal/features/users/handler/user_detail_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_detail.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "78b3e363-07dd-5a72-804a-a115c05bd7a6",
+          "name": "LIVE-02.04 Activate owned subject",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.04"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{subject_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/status",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-status\nScenario: LIVE-02.04\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-status-management/spec.md\nHTTP source: internal/features/users/handler/user_status_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_status.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\",\n  \"reason\": \"{{reason}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "08ae2b8a-2c96-51b1-9326-cd1fa32263bd",
+          "name": "LIVE-02.05 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.05"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-02.05\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "e66efd08-7988-523b-b95e-8a2fa9708235",
+          "name": "LIVE-02.06 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.06"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-02.06\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "ff7df4b4-c576-5a41-ad5c-a34fa818197a",
+          "name": "LIVE-02.07 Update own profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.07"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/profile",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: my-profile\nScenario: LIVE-02.07\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/my-profile-update/spec.md\nHTTP source: internal/features/users/handler/users_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/profile.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acceptance Subject\",\n  \"country_code\": \"+62\",\n  \"phone\": \"628123456789012\",\n  \"address\": \"Local acceptance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "43167098-ab38-5f78-8c81-35b2ba1965d6",
+          "name": "LIVE-02.08 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.08"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-02.08\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "6d813314-7dea-59b5-93d0-bdb97fe408a7",
+          "name": "LIVE-02.09 Read current subject Version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.09"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user\nScenario: LIVE-02.09\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-detail/spec.md\nHTTP source: internal/features/users/handler/user_detail_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_detail.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "d8d4f9f3-2fbb-5854-ad7d-86beb6387b7e",
+          "name": "LIVE-02.10 Operator updates owned profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.10"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{subject_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/profile",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-profile\nScenario: LIVE-02.10\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-profile-update/spec.md\nHTTP source: internal/features/users/handler/user_profile_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_profile.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"Local acceptance operator update\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "b90dbd82-b420-52e8-9c34-69db0eb698c7",
+          "name": "LIVE-02.10a Replay identical profile command",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.10a"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{subject_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/profile",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-profile\nScenario: LIVE-02.10a\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-profile-update/spec.md\nHTTP source: internal/features/users/handler/user_profile_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_profile.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"Local acceptance operator update\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "95e8db2d-465c-53a5-ae3d-bafdf0e5e0e4",
+          "name": "LIVE-02.10b Changed profile with same key conflicts",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.10b"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{subject_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/profile",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-profile\nScenario: LIVE-02.10b\nActor: operator\nExpected: 409 IC\nMain spec: openspec/specs/user-profile-update/spec.md\nHTTP source: internal/features/users/handler/user_profile_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_profile.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"address\":\"Conflicting acceptance address\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "2703dcb3-ee4e-5769-8514-6d959e4bc14d",
+          "name": "LIVE-02.10c Reject stale user Version",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.10c"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{subject_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/profile",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-profile\nScenario: LIVE-02.10c\nActor: operator\nExpected: 409 VC\nMain spec: openspec/specs/user-profile-update/spec.md\nHTTP source: internal/features/users/handler/user_profile_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_profile.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"address\":\"Stale acceptance address\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "a7cc4f28-b81c-5633-a01c-7ff065068493",
+          "name": "LIVE-02.11 Read current subject Version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-02.11"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user\nScenario: LIVE-02.11\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-detail/spec.md\nHTTP source: internal/features/users/handler/user_detail_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_detail.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-03",
+      "item": [
+        {
+          "id": "d9069051-b515-5b4e-875a-2ef1c099c78d",
+          "name": "LIVE-03.01 Create owned restricted account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.01"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-create\nScenario: LIVE-03.01\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/admin-user-creation/spec.md\nHTTP source: internal/features/users/handler/user_creation_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_creation.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{restricted_email}}\",\n  \"password\": \"{{subject_password}}\",\n  \"name\": \"Acceptance Restricted\",\n  \"country_code\": \"+62\",\n  \"phone\": \"628123456789013\",\n  \"status\": \"PENDING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "635cb1a9-d309-58b9-9f6f-d4087b4adceb",
+          "name": "LIVE-03.02 Activate restricted account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.02"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{restricted_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{restricted_id}}/status",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-status\nScenario: LIVE-03.02\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-status-management/spec.md\nHTTP source: internal/features/users/handler/user_status_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_status.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\",\n  \"reason\": \"{{reason}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "9ae1e6dd-b62b-588a-90ad-2622a5515e71",
+          "name": "LIVE-03.03 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.03"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-03.03\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{restricted_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "1d08bd72-cfea-5dd3-8c13-7c92f9c53be3",
+          "name": "LIVE-03.04 Restricted Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.04"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-03.04\nActor: restricted\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "1dc6a92d-37d6-5f4a-a81a-0c6eeda31caf",
+          "name": "LIVE-03.05 Restricted management denied",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.05"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/roles",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: roles\nScenario: LIVE-03.05\nActor: restricted\nExpected: 403 FB\nMain spec: openspec/specs/role-catalog/spec.md\nHTTP source: internal/features/roles/handler/roles_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/role_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "cebc8a39-f34e-5fb6-9182-4676f65b7cb0",
+          "name": "LIVE-03.06 Restricted user changes password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.06"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/password",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: password\nScenario: LIVE-03.06\nActor: restricted\nExpected: 200 SS\nMain spec: openspec/specs/my-password-change/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/password.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"{{subject_password}}\",\n  \"new_password\": \"{{new_subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "dfc450b7-fa62-52cb-a1b2-b9a3b0a64cf4",
+          "name": "LIVE-03.07 restricted Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.07"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-03.07\nActor: restricted\nExpected: 401 SI\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "cb434883-e333-5458-9add-f5badbad5a8f",
+          "name": "LIVE-03.08 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.08"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-03.08\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{restricted_email}}\",\n  \"password\": \"{{new_subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "a8bf8538-311d-51d3-93e3-2e952c1c8ad0",
+          "name": "LIVE-03.09 restricted Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-03.09"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-03.09\nActor: restricted\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-04",
+      "item": [
+        {
+          "id": "0fb01fe6-4dfd-540e-95f4-9464ff37e40b",
+          "name": "LIVE-04.01 Custom role in IAM is protected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-04.01"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/roles",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: role-create\nScenario: LIVE-04.01\nActor: operator\nExpected: 409 SAP\nMain spec: openspec/specs/role-creation/spec.md\nHTTP source: internal/features/roles/handler/role_creation_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/role_creation.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"application_code\": \"{{application_code}}\",\n  \"code\": \"{{role_code}}\",\n  \"name\": \"Acceptance Role\",\n  \"permission_codes\": [\n    \"{{permission_code}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "8c861a2e-9413-5c28-8283-00dd77217dda",
+          "name": "LIVE-04.04 Read IAM member role without mutation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-04.04"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/roles/{{reference_role_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: role\nScenario: LIVE-04.04\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/role-catalog/spec.md\nHTTP source: internal/features/roles/handler/roles_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/role_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-05",
+      "item": [
+        {
+          "id": "47aebe36-3564-5db0-a2a7-7bd39950221a",
+          "name": "LIVE-05.01 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.01"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-05.01\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "358f171c-6266-5c3d-ac2a-51fd91b53491",
+          "name": "LIVE-05.02 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.02"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-05.02\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "6a91c835-1fc1-52d4-adc9-c4e34f5da9ab",
+          "name": "LIVE-05.03 Read current subject Version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.03"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user\nScenario: LIVE-05.03\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-detail/spec.md\nHTTP source: internal/features/users/handler/user_detail_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_detail.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "ebcc0f62-df28-51ae-9974-2656d0a7d4f2",
+          "name": "LIVE-05.04 Evaluate IAM permission denied",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.04"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/access-evaluation?application_code={{application_code}}&permission_code={{permission_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: access-evaluation\nScenario: LIVE-05.04\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/access-evaluation/spec.md\nHTTP source: internal/features/authorization/handler/evaluation_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/evaluation.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "f4ce0458-6d41-5e28-bc7e-d2424ee30290",
+          "name": "LIVE-05.05 Read owned IAM assignments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.05"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/roles?application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-roles\nScenario: LIVE-05.05\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-role-management/spec.md\nHTTP source: internal/features/users/handler/user_roles_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_roles.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "7e0d5189-4cfc-5a18-8247-3999bc05ba1b",
+          "name": "LIVE-05.06 Granting IAM application access is protected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.06"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{subject_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/applications/{{application_code}}/grant",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-application-grant\nScenario: LIVE-05.06\nActor: operator\nExpected: 409 AASP\nMain spec: openspec/specs/user-application-access/spec.md\nHTTP source: internal/features/users/handler/user_application_access_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_application_access.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role_ids\": [\n    \"{{reference_role_id}}\"\n  ],\n  \"reason\": \"{{reason}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "e6a4c3a0-3210-51b0-aca5-f35d476d7bdd",
+          "name": "LIVE-05.11 Verify user Version after denied grant",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.11"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user\nScenario: LIVE-05.11\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-detail/spec.md\nHTTP source: internal/features/users/handler/user_detail_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_detail.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "4e5fe056-c228-56ca-b64d-99909cce1aee",
+          "name": "LIVE-05.12 Read owned IAM access history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.12"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/applications?application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-applications\nScenario: LIVE-05.12\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-application-access/spec.md\nHTTP source: internal/features/users/handler/user_application_access_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_application_access.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "ab87813c-e61c-59d6-8f71-30e2a255b375",
+          "name": "LIVE-05.13 Describe own effective permissions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.13"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/effective-permissions?application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: my-effective\nScenario: LIVE-05.13\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/effective-permissions/spec.md\nHTTP source: internal/features/users/handler/effective_permissions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/effective_permissions.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "52115dd3-088e-54e9-bf73-367e2552e38d",
+          "name": "LIVE-05.14 Describe owned target effective permissions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.14"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/effective-permissions?application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-effective\nScenario: LIVE-05.14\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/effective-permissions/spec.md\nHTTP source: internal/features/users/handler/effective_permissions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/effective_permissions.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "b6099300-0a3a-52cc-9927-1b22acbd0ffa",
+          "name": "LIVE-05.15 Evaluate operator IAM permission allowed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.15"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/access-evaluation?application_code={{application_code}}&permission_code={{permission_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: access-evaluation\nScenario: LIVE-05.15\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/access-evaluation/spec.md\nHTTP source: internal/features/authorization/handler/evaluation_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/evaluation.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "67eca89c-b783-59ff-bc1d-1f507c5c3638",
+          "name": "LIVE-05.22 Revoking IAM application access is protected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.22"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{subject_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/applications/{{application_code}}/revoke",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-application-revoke\nScenario: LIVE-05.22\nActor: operator\nExpected: 409 AASP\nMain spec: openspec/specs/user-application-access/spec.md\nHTTP source: internal/features/users/handler/user_application_access_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_application_access.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"{{reason}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "0f0c9cb0-465b-5f2d-a0c8-82ba68e9a93d",
+          "name": "LIVE-05.23 Evaluate IAM permission denied",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.23"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/access-evaluation?application_code={{application_code}}&permission_code={{permission_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: access-evaluation\nScenario: LIVE-05.23\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/access-evaluation/spec.md\nHTTP source: internal/features/authorization/handler/evaluation_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/evaluation.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "9109efbc-c839-5f02-aa94-074d39ffd9dd",
+          "name": "LIVE-05.24 Read unchanged IAM access history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-05.24"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/applications?application_code={{application_code}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-applications\nScenario: LIVE-05.24\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-application-access/spec.md\nHTTP source: internal/features/users/handler/user_application_access_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_application_access.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-06",
+      "item": [
+        {
+          "id": "f609aa01-1d92-55b3-98c6-9c2fd70a4f91",
+          "name": "LIVE-06.01 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.01"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-06.01\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "cc5a0a44-2ce7-54cf-a857-ca42df0c2467",
+          "name": "LIVE-06.02 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.02"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-06.02\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "884010dd-81b9-5466-b31a-3dad538d15b1",
+          "name": "LIVE-06.03 List own sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.03"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: my-sessions\nScenario: LIVE-06.03\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/my-session-management/spec.md\nHTTP source: internal/features/auth/handler/my_sessions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/my_sessions.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "d6a39c91-1144-5f64-b255-04afcc248487",
+          "name": "LIVE-06.04 Revoke own current session",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.04"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/sessions/{{session_target}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: my-session-revoke\nScenario: LIVE-06.04\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/my-session-management/spec.md\nHTTP source: internal/features/auth/handler/my_sessions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/my_sessions.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "928864c9-3d9c-5ad3-92e6-19256f248f18",
+          "name": "LIVE-06.05 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.05"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-06.05\nActor: subject\nExpected: 401 SI\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "20acdc33-9c8c-535b-924d-7873fe4c4521",
+          "name": "LIVE-06.06 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.06"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-06.06\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "426b20b9-4c57-5708-bac6-057ea42371a8",
+          "name": "LIVE-06.07 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.07"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-06.07\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "11f859fe-9bd0-5cb0-b8b9-17254b8082b4",
+          "name": "LIVE-06.08 Revoke all own sessions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.08"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me/sessions/revoke-all",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: my-sessions-revoke-all\nScenario: LIVE-06.08\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/my-session-management/spec.md\nHTTP source: internal/features/auth/handler/my_sessions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/my_sessions.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "93690f34-f9e2-5b00-9401-1afec58e09f2",
+          "name": "LIVE-06.09 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.09"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-06.09\nActor: subject\nExpected: 401 SI\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "bfd55174-8280-5d58-8a2a-1813ce9095aa",
+          "name": "LIVE-06.10 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.10"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-06.10\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "82be4183-667f-521d-b5b2-8e42d50d31c7",
+          "name": "LIVE-06.11 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.11"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-06.11\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "6ace8067-aee9-5e69-ab0d-c613fd317442",
+          "name": "LIVE-06.12 Operator lists owned target sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.12"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/sessions",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-sessions\nScenario: LIVE-06.12\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/admin-session-management/spec.md\nHTTP source: internal/features/users/handler/admin_sessions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/admin_sessions.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "ec1fdfc9-95c9-51f6-bc3f-2ea5eb83a26e",
+          "name": "LIVE-06.13 Operator revokes owned target session",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.13"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/sessions/{{session_target}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-session-revoke\nScenario: LIVE-06.13\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/admin-session-management/spec.md\nHTTP source: internal/features/users/handler/admin_sessions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/admin_sessions.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "8729a4a8-8192-543e-8f0b-54b5b6d19f56",
+          "name": "LIVE-06.14 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.14"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-06.14\nActor: subject\nExpected: 401 SI\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "47ea61c7-5797-5a47-b55c-2bf32732d637",
+          "name": "LIVE-06.15 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.15"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-06.15\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "9d9248e2-0d97-52d1-8f68-7345feebb8b5",
+          "name": "LIVE-06.16 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.16"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-06.16\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "466e8dce-c394-5f92-817a-c4c55a0c9767",
+          "name": "LIVE-06.17 Read current subject Version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.17"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user\nScenario: LIVE-06.17\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/user-detail/spec.md\nHTTP source: internal/features/users/handler/user_detail_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/user_detail.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "61819cc8-c205-56e0-a819-9ec1b77f4fd0",
+          "name": "LIVE-06.18 Operator revokes all owned target sessions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.18"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              },
+              {
+                "key": "Version",
+                "value": "{{subject_version}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{command_key}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/{{subject_id}}/sessions/revoke-all",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: user-sessions-revoke-all\nScenario: LIVE-06.18\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/admin-session-management/spec.md\nHTTP source: internal/features/users/handler/admin_sessions_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/admin_sessions.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "77ff9f47-88d4-570e-9fb7-7de0357bcdff",
+          "name": "LIVE-06.19 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-06.19"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-06.19\nActor: subject\nExpected: 401 SI\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-07",
+      "item": [
+        {
+          "id": "1a5e2f20-73d1-50bd-889e-c75ec4a334c4",
+          "name": "LIVE-07.01 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.01"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-07.01\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "e1473981-7000-512c-887b-ed7c076e7920",
+          "name": "LIVE-07.02 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.02"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-07.02\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "b132d181-d03d-570f-9c50-365218601cad",
+          "name": "LIVE-07.03 Bootstrap bound CSRF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.03"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/csrf",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: csrf\nScenario: LIVE-07.03\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/session_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/session.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "042a8562-5956-51cc-b64f-1be8108b2b36",
+          "name": "LIVE-07.04 Missing CSRF header denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.04"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/refresh",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: refresh\nScenario: LIVE-07.04\nActor: public\nExpected: 403 FB\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/session_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/session.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "7accdef5-e666-5f7d-baaa-2b2854bcb045",
+          "name": "LIVE-07.05 Incorrect CSRF header denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.05"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_proof}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/refresh",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: refresh\nScenario: LIVE-07.05\nActor: public\nExpected: 403 FB\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/session_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/session.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "ef645ef9-c360-5bd3-a39b-72f45d92a951",
+          "name": "LIVE-07.06 Refresh rotates session proof",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.06"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_proof}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/refresh",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: refresh\nScenario: LIVE-07.06\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/session_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/session.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "038c4ae6-f718-5c45-b084-1c1893dfb138",
+          "name": "LIVE-07.07 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.07"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-07.07\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "0dddecef-57fc-5cfe-8b42-fffe6a246730",
+          "name": "LIVE-07.08 Old CSRF with new refresh denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.08"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_proof}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/refresh",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: refresh\nScenario: LIVE-07.08\nActor: public\nExpected: 403 FB\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/session_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/session.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "7cb8ad01-4d54-5a6e-8cd2-60bdb78f9070",
+          "name": "LIVE-07.09 Cookie Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.09"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_proof}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/logout",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: logout\nScenario: LIVE-07.09\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/session_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/session.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "e5bea751-933f-5864-a172-b141fc231ef3",
+          "name": "LIVE-07.10 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.10"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-07.10\nActor: subject\nExpected: 401 SI\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "41bb74c4-c3bc-50bd-8053-3e2ce125b734",
+          "name": "LIVE-07.11 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.11"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-07.11\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "9f0fd568-218a-5c82-8cd2-c3663ed58f90",
+          "name": "LIVE-07.12 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.12"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-07.12\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "f42d929a-e171-50f6-82fa-fb1c154cb542",
+          "name": "LIVE-07.13 Bearer Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.13"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/logout",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: logout\nScenario: LIVE-07.13\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/session_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/session.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "3fc106e3-c918-5dca-b586-7f26b299a7d9",
+          "name": "LIVE-07.14 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-07.14"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-07.14\nActor: subject\nExpected: 401 SI\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-08",
+      "item": [
+        {
+          "id": "8d6390b1-4d98-589a-a3de-f000755ec528",
+          "name": "LIVE-08.01 Missing bearer denied",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-08.01"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-08.01\nActor: public\nExpected: 401 UA\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "8571dbb6-1863-5cb7-9798-4db2bfadee49",
+          "name": "LIVE-08.02 Malformed bearer denied",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-08.02"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-08.02\nActor: malformed\nExpected: 401 SI\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "598880c5-d868-5c61-a4be-a5d66cc58685",
+          "name": "LIVE-08.03 Unlisted Origin denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "https://denied.invalid"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-08.03"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-08.03\nActor: public\nExpected: 403 FB\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "79d28f64-da89-50d9-a98e-cbcdbad7ba2f",
+          "name": "LIVE-08.04 Malformed JSON denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-08.04"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/create",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: register\nScenario: LIVE-08.04\nActor: public\nExpected: 400 BR\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "b79a3179-24cb-5dbd-9088-33e03660460b",
+          "name": "LIVE-08.05 Invalid fields denied",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-08.05"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/create",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: register\nScenario: LIVE-08.05\nActor: public\nExpected: 400 BR\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid\",\n  \"password\": \"short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "7f9706b4-7238-5929-a5e8-2d551020a61d",
+          "name": "LIVE-08.06 Subject Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-08.06"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: login\nScenario: LIVE-08.06\nActor: public\nExpected: 200 SS\nMain spec: openspec/specs/auth-session-lifecycle/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/http.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{subject_email}}\",\n  \"password\": \"{{subject_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": false,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "6175fef8-0787-5b4c-8af5-3dbb30929865",
+          "name": "LIVE-08.07 subject Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-08.07"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: me\nScenario: LIVE-08.07\nActor: subject\nExpected: 200 SS\nMain spec: openspec/specs/me-profile/spec.md\nHTTP source: internal/features/auth/handler/auth_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/me.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        },
+        {
+          "id": "a662ee08-6e56-528a-949a-2a6f0d3732df",
+          "name": "LIVE-08.08 Missing exact user permission denied",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-08.08"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/roles",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: roles\nScenario: LIVE-08.08\nActor: subject\nExpected: 403 FB\nMain spec: openspec/specs/role-catalog/spec.md\nHTTP source: internal/features/roles/handler/roles_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/role_catalog.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIVE-09",
+      "item": [
+        {
+          "id": "21d541ea-a9af-50ae-979b-c35376825a6d",
+          "name": "LIVE-09.01 Correlate owned profile update audit",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{run_id}}-LIVE-09.01"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{active_bearer}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/audit-logs?actor_user_id={{operator_id}}&action=USER_PROFILE_UPDATED&target_type=user&target_id={{subject_id}}&occurred_from={{started}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Operation: audit\nScenario: LIVE-09.01\nActor: operator\nExpected: 200 SS\nMain spec: openspec/specs/audit-log-reads/spec.md\nHTTP source: internal/features/audit/handler/audit_handler.go\nExisting scenarios: test/integration/authservice/test_scenarios/audit.go\nFollow the ordered state/prerequisite table in docs/iam-live-acceptance.md."
+          },
+          "response": [],
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false,
+            "strictSSL": true
+          }
+        }
+      ]
+    }
+  ]
+}

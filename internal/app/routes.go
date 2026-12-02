@@ -2,10 +2,8 @@ package app
 
 import (
 	"github.com/gofiber/fiber/v3"
-	requestauth "github.com/siti-nabila/rest-orc/internal/auth"
 	"github.com/siti-nabila/rest-orc/internal/client/authservice"
 	authhandler "github.com/siti-nabila/rest-orc/internal/features/auth/handler"
-	"github.com/siti-nabila/rest-orc/internal/middleware/authorization"
 	"github.com/siti-nabila/rest-orc/internal/response"
 )
 
@@ -28,14 +26,6 @@ func newRouteGroups(
 		router:         router,
 		authentication: authentication,
 	}
-}
-
-func (routes routeGroups) admin(prefix string) fiber.Router {
-	return routes.router.Group(
-		prefix,
-		routes.authentication,
-		authorization.RequireRole(requestauth.RoleAdmin),
-	)
 }
 
 func (routes routeGroups) public(prefix string) fiber.Router {
@@ -61,11 +51,20 @@ func registerFeatureRoutes(
 		return err
 	}
 
+	if err := registerAuthorizationRoutes(meRoutes, dependencies.authClient, dependencies.responseWriter); err != nil {
+		return err
+	}
 	if err := registerUsersRoutes(routes, meRoutes, dependencies.authClient, dependencies.responseWriter); err != nil {
 		return err
 	}
 	if err := registerRolesRoutes(routes, dependencies.authClient, dependencies.responseWriter); err != nil {
 		return err
 	}
-	return registerApplicationsRoutes(routes, dependencies.authClient, dependencies.responseWriter)
+	if err := registerApplicationsRoutes(routes, dependencies.authClient, dependencies.responseWriter); err != nil {
+		return err
+	}
+	if err := registerPermissionsRoutes(routes, dependencies.authClient, dependencies.responseWriter); err != nil {
+		return err
+	}
+	return registerAuditRoutes(routes, dependencies.authClient, dependencies.responseWriter)
 }

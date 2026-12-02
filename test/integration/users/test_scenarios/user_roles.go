@@ -216,8 +216,7 @@ func assignmentHTTPOutcomes(t *testing.T) {
 					want, n = 403, 0
 				case "unsupported method":
 					req.Method = "PUT"
-					// The existing broader users admin group rejects this non-admin actor.
-					want, n = 403, 1
+					want, n = http.StatusMethodNotAllowed, 0
 				case "unversioned":
 					req.URL.Path = strings.TrimPrefix(req.URL.Path, "/api/v1")
 					want, n = 404, 0

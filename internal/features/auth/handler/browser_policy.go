@@ -247,13 +247,21 @@ func LifecycleNoStore(apiPrefix string) fiber.Handler {
 		userRoles := target != path && (len(segments) == 2 && segments[1] == "roles" || len(segments) == 3 && segments[1] == "roles" && (segments[2] == "grant" || segments[2] == "revoke"))
 		userApplicationAccess := target != path && (len(segments) == 2 && segments[1] == "applications" || len(segments) == 4 && segments[1] == "applications" && (segments[3] == "grant" || segments[3] == "revoke"))
 		userProfile := target != path && len(segments) == 2 && segments[1] == "profile"
+		effectivePermissions := path == strings.ToLower(apiPrefix)+"/me/effective-permissions" || target != path && len(segments) == 2 && segments[0] != "" && segments[1] == "effective-permissions"
 		creation := path == strings.ToLower(apiPrefix)+"/users" && (ctx.Method() == fiber.MethodPost || ctx.Method() == fiber.MethodOptions && strings.EqualFold(ctx.Get(fiber.HeaderAccessControlRequestMethod), fiber.MethodPost))
 		roles := strings.ToLower(apiPrefix) + "/roles"
 		roleTarget := strings.TrimPrefix(path, roles+"/")
 		roleCatalog := path == roles || roleTarget != path && roleTarget != "" && !strings.Contains(roleTarget, "/")
+		roleSegments := strings.Split(roleTarget, "/")
+		roleStatus := roleTarget != path && len(roleSegments) == 2 && roleSegments[0] != "" && roleSegments[1] == "status"
+		rolePermissions := roleTarget != path && len(roleSegments) == 2 && roleSegments[0] != "" && roleSegments[1] == "permissions"
 		applications := strings.ToLower(apiPrefix) + "/applications"
 		applicationCatalog := path == applications || path == applications+"/options"
-		if userApplicationAccess || applicationCatalog || userRoles || roleCatalog || creation || paths[path] || path == sessions || strings.HasPrefix(path, sessions+"/") || adminSession || userDetail || userStatus || userProfile {
+		permissions := strings.ToLower(apiPrefix) + "/permissions"
+		permissionCatalog := path == permissions || path == permissions+"/options"
+		auditCollection := path == strings.ToLower(apiPrefix)+"/audit-logs"
+		accessEvaluation := path == strings.ToLower(apiPrefix)+"/me/access-evaluation"
+		if accessEvaluation || auditCollection || effectivePermissions || permissionCatalog || userApplicationAccess || applicationCatalog || userRoles || roleCatalog || roleStatus || rolePermissions || creation || paths[path] || path == sessions || strings.HasPrefix(path, sessions+"/") || adminSession || userDetail || userStatus || userProfile {
 			ctx.Set(fiber.HeaderCacheControl, "no-store")
 		}
 		return ctx.Next()

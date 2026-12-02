@@ -21,6 +21,15 @@ const apiV1Prefix = "/api/v1"
 
 func All() []testutils.Scenario {
 	return []testutils.Scenario{
+		{Name: "complete IAM production route inventory", Run: iamRouteInventory},
+		{Name: "access evaluation production inventory and early browser policy", Run: accessEvaluationRoutes},
+		{Name: "audit exact production routes and early browser failures", Run: auditRoutes},
+		{Name: "effective permission production exact routes and early browser failures", Run: effectivePermissionsRoutes},
+		{Name: "role status production inventory and early browser failures", Run: roleStatusRoutes},
+		{Name: "role permissions production inventory and early browser failures", Run: rolePermissionReplacementRoutes},
+		{Name: "role update production inventory early errors and preflight", Run: roleUpdateRoutes},
+		{Name: "role creation production inventory and early browser failures", Run: roleCreationRoutes},
+		{Name: "permission catalog production routes and early browser policy", Run: permissionCatalogRoutes},
 		{Name: "application catalog production routes and early browser policy", Run: applicationCatalogRoutes},
 		{Name: "assignment production routes early browser failures and zero RPC", Run: userRoleRoutes},
 		{Name: "user application access routes and early browser policy", Run: userApplicationAccessRoutes},
@@ -507,7 +516,7 @@ func profileRouteRegistration(t *testing.T) {
 			patchRoutes[route.Path] = true
 		}
 	}
-	if !patchRoutes["/api/v1/me/profile"] || !patchRoutes["/api/v1/users/:user_id/status"] || !patchRoutes["/api/v1/users/:user_id/profile"] || len(patchRoutes) != 3 {
+	if !patchRoutes["/api/v1/me/profile"] || !patchRoutes["/api/v1/users/:user_id/status"] || !patchRoutes["/api/v1/users/:user_id/profile"] || !patchRoutes["/api/v1/roles/:role_id"] || !patchRoutes["/api/v1/roles/:role_id/status"] || len(patchRoutes) != 5 {
 		t.Fatalf("PATCH routes=%v", patchRoutes)
 	}
 	request, _ := http.NewRequest(http.MethodPatch, "/api/v1/me/profile", strings.NewReader(`{"name":"Jane"}`))

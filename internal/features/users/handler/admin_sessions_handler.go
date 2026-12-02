@@ -38,7 +38,6 @@ func NewAdminSessions(list ListUserSessionsUseCase, revoke RevokeUserSessionUseC
 	return &AdminSessionsHandler{list: list, revoke: revoke, all: all, writer: writer}, nil
 }
 
-// RegisterRoutes must precede the broader legacy role-admin /users group.
 func (h *AdminSessionsHandler) RegisterRoutes(router fiber.Router, authentication fiber.Handler) {
 	router.Get("/users/:user_id/sessions", authentication, h.List)
 	router.Delete("/users/:user_id/sessions/:session_id", authentication, h.Revoke)

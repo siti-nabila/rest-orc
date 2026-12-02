@@ -14,6 +14,14 @@ type Server struct {
 	userv1.UnimplementedUserServiceServer
 }
 
+func (*Server) GetMyEffectivePermissions(context.Context, *userv1.GetMyEffectivePermissionsRequest) (*userv1.GetEffectivePermissionsResponse, error) {
+	return fixtures.EffectivePermissionsResponse(17), nil
+}
+
+func (*Server) GetUserEffectivePermissions(_ context.Context, r *userv1.GetUserEffectivePermissionsRequest) (*userv1.GetEffectivePermissionsResponse, error) {
+	return fixtures.EffectivePermissionsResponse(r.UserId), nil
+}
+
 func (*Server) Register(context.Context, *userv1.AuthRequest) (*userv1.UserTokenResponse, error) {
 	return fixtures.RegistrationResponse(), nil
 }

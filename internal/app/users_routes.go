@@ -62,6 +62,9 @@ func registerUsersRoutes(
 	if err := registerUserApplicationAccessRoutes(routes, authClient, responseWriter); err != nil {
 		return err
 	}
-	handler.RegisterAdminRoutes(routes.admin(usershandler.Route))
+	if err := registerEffectivePermissionsRoutes(routes, meRoutes, authClient, responseWriter); err != nil {
+		return err
+	}
+	handler.RegisterListRoutes(routes.router, routes.authentication)
 	return nil
 }

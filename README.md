@@ -75,8 +75,8 @@ Komponen yang sudah memiliki implementasi:
 - Composition root dan Fiber server di `internal/app`.
 - Loader dan validation konfigurasi di `internal/config`.
 - Reusable gRPC, HTTP, dan TLS client di `internal/client`.
-- Service-specific auth gRPC client dengan operasi `Me`, `ListUsers`, `Register`,
-  `Login`, `UpdateProfile`, `ChangePassword`, `RefreshSession`, dan `Logout` di `internal/client/authservice`.
+- Shared auth gRPC client mencakup 36 RPC bisnis IAM pada sembilan generated services;
+  inventaris lengkap ada di [referensi API IAM](docs/iam-rest-api.md).
 - Request principal dan authenticator berbasis operasi `Me` di `internal/auth`.
 - Handler Register/Login/Me/ChangePassword di `internal/features/auth/handler`; DTO HTTP,
   validasi credential, dan contract gateway di `internal/features/auth/domain`.
@@ -101,6 +101,26 @@ ORM repository belum digunakan karena data user berasal dari auth service.
 Pipeline users dirakit secara eksplisit melalui `internal/app`. Direktori baru
 hanya ditambahkan ketika memiliki implementasi nyata; project tidak menyimpan
 scaffold kosong.
+
+## Finalisasi IAM REST MVP
+
+Inventaris saat ini mencakup 40 operasi IAM utama: 36 operasi RPC bisnis, tiga
+view catalog options, dan satu CSRF bootstrap lokal. Termasuk user/status/profile,
+role/mapping, application/permission catalogs, assignments/access, self/admin
+sessions, effective permissions, access evaluation dan audit. HEAD serta CORS
+preflight dicatat terpisah; TesRPC diagnostic tidak diekspos.
+
+- [Referensi API dan contoh seluruh endpoint](docs/iam-rest-api.md)
+- [Acceptance, traceability dan hasil verifikasi lokal](docs/iam-rest-evidence.md)
+- [Checklist consumer readiness dan owner gate eksternal](docs/iam-rest-readiness.md)
+- [Acceptance live lokal melalui Postman](docs/iam-live-acceptance.md)
+- [Bukti dan blocker acceptance live](docs/iam-live-acceptance-evidence.md)
+
+Finalisasi ini menambahkan dokumentasi/pengujian. Kontrak, kode produksi,
+dependency, konfigurasi dan buffer HTTP 4 KiB dipertahankan. Bukti controlled
+HTTP/TLS tidak menutup backend DEP-01 atau membuktikan deployment, credential,
+SQL/policy persistence maupun integrasi FE nyata; gate eksternal tetap
+NOT_RUN/BLOCKED sampai ada bukti terpisah.
 
 ## Struktur Project
 
@@ -272,20 +292,6 @@ routes := newRouteGroups(v1, authentication.Handle)
 Endpoint infrastructure seperti `GET /livez` tetap berada di root dan tidak
 menggunakan API version.
 
-Admin middleware tidak ditulis ulang pada setiap endpoint. Helper
-`routeGroups.admin(prefix)` membuat Fiber group dengan authentication dan
-authorization role `admin`:
-
-```go
-func (routes routeGroups) admin(prefix string) fiber.Router {
-    return routes.router.Group(
-        prefix,
-        routes.authentication,
-        authorization.RequireRole(requestauth.RoleAdmin),
-    )
-}
-```
-
 Feature mendaftarkan endpoint relatif terhadap version group tersebut. Untuk
 auth dan users, prefix legacy `/users` tetap dipertahankan untuk compatibility:
 
@@ -293,31 +299,15 @@ auth dan users, prefix legacy `/users` tetap dipertahankan untuk compatibility:
   di `/api/v1/users`, tanpa authentication maupun authorization middleware.
 - Auth handler `RegisterAuthenticatedRoutes` mendaftarkan `GET /api/v1/me`
   dengan authentication tanpa gate admin.
-- Users handler `RegisterAdminRoutes` mendaftarkan `GET /api/v1/users`,
-  dengan authentication dan authorization role `admin`.
+- Users handler `RegisterListRoutes` mendaftarkan GET/HEAD `/api/v1/users`.
+  Satu Me memverifikasi bearer; handler menolak sesi restricted atau grant selain exact `iam.user.read=true`.
 
 `registerFeatureRoutes` membuat satu authenticated group `/me` yang digunakan
 bersama auth GET path kosong dan users PATCH `/profile`. Authentication tidak
-dipasang ulang pada subpath sehingga Me hanya dipanggil sekali. Tidak ada
-admin gate pada PATCH tersebut; ListUsers tetap memakai admin group.
+dipasang ulang pada subpath sehingga Me hanya dipanggil sekali.
 
-`registerFeatureRoutes` mendaftarkan auth_routes.go sebelum users_routes.go.
-Public routes didaftarkan sebelum admin group pada prefix yang sama. Urutan ini
-penting di Fiber agar middleware admin `/api/v1/users` tidak menangkap login dan
-register lebih dahulu.
-
-Jika feature admin `products` ditambahkan, buat
-`internal/app/products_routes.go`, lalu panggil registrasinya dari
-`registerFeatureRoutes`:
-
-```go
-if err := registerProductsRoutes(
-    routes.admin(productsRoutePrefix),
-    dependencies,
-); err != nil {
-    return err
-}
-```
+`registerFeatureRoutes` mendaftarkan public Register/Login sebelum Users routes.
+ListUsers tidak memasang gate otorisasi berbasis role pada prefix `/api/v1/users`.
 
 Dengan pola ini, middleware admin tetap didefinisikan sekali. Wiring constructor
 gateway, use case, dan handler tetap eksplisit di composition root karena
@@ -375,13 +365,12 @@ GET /api/v1/users + Authorization: Bearer <token>
    └── auth middleware
          └── authservice.Me(ctx + authorization metadata)
                └── principal disimpan pada request context
-                     └── authorization.RequireRole("admin")
-                           └── users handler
-                                 ├── parse pagination, date/role filters, keyword
-                                 └── users usecase
-                                       └── users domain.Gateway
-                                             └── gateway/authservice
-                                                   └── authservice.ListUsers(ctx)
+                     └── users handler: unrestricted + exact iam.user.read
+                           ├── parse pagination, date/role filters, keyword
+                           └── users usecase
+                                 └── users domain.Gateway
+                                       └── gateway/authservice
+                                             └── authservice.ListUsers(ctx)
 
 ListUsers response
    └── gateway memetakan protobuf ke domain pagination
@@ -422,14 +411,55 @@ set +a
 go run ./cmd/api
 ```
 
+Untuk menjalankan lewat Makefile, cukup isi `.env` lokal lalu jalankan:
+
+```bash
+make all
+```
+
+Target `make run` dan `make all` otomatis mengekspor isi `.env` jika file tersebut
+tersedia. Nilai dalam file mengikuti sintaks shell, misalnya gunakan tanda kutip
+untuk nilai yang mengandung spasi. Jika `.env` tidak ada, Makefile memakai
+environment proses yang sudah diekspor. Build saja (`make build`) tidak memuat
+konfigurasi runtime.
+
+Untuk menjalankan proxy HTTPS lokal bersamaan dengan REST, tambahkan setting
+berikut ke `.env`:
+
+```bash
+LOCAL_HTTPS_PROXY_ENABLED=true
+LOCAL_HTTPS_PROXY_PORT=8444
+LOCAL_HTTPS_PROXY_CERT_FILE="/absolute/path/to/localhost-cert.pem"
+LOCAL_HTTPS_PROXY_KEY_FILE="/absolute/path/to/localhost-key.pem"
+```
+
+Gunakan sertifikat localhost yang sudah dipercaya Postman. Setelah `make all`,
+REST tetap melayani HTTP di `APP_PORT` (default `8080`), sedangkan proxy menerima
+HTTPS di `https://localhost:8444` dan meneruskannya ke REST melalui loopback.
+Gunakan URL HTTPS tersebut sebagai `base_url` Postman. Nilai
+`AUTH_BROWSER_ALLOWED_ORIGINS` tetap mengikuti origin frontend yang diizinkan;
+port origin tersebut boleh berbeda dari port proxy.
+
+`Ctrl+C` menghentikan kedua proses. Jika salah satunya gagal atau keluar,
+runner menghentikan proses pasangannya; setelah batas shutdown 15 detik, proses
+yang belum berhenti dihentikan paksa. Hentikan instance REST/proxy lama sebelum
+menjalankan target agar port tidak bentrok. Proxy ini hanya untuk pengembangan
+lokal, bind ke `127.0.0.1`, dan dibangun sebagai binary Go `bin/rest-orc-local`
+dari `cmd/local`. Tidak memerlukan runtime bahasa lain.
+Set `LOCAL_HTTPS_PROXY_ENABLED=false` untuk menjalankan REST saja. Opsi ini hanya
+berlaku untuk Makefile, bukan `go run ./cmd/api` atau binary secara langsung.
+
 Setelah socket berhasil listen, aplikasi menampilkan URL dan port di terminal:
 
 ```text
-rest-orc is running at http://0.0.0.0:8080 (port 8080)
-client auth_grpc target: localhost:9090 (port 9090)
+🟢 [REST-ORC] is running at http://0.0.0.0:8080 (port 8080)
+⏪ reverse proxy at https://localhost:8444 (port 8444)
+	🌐 [CLIENT]: auth_grpc target: localhost:9090 (port 9090)
 ```
 
-Pesan tersebut berasal dari Fiber `OnListen`, sehingga tidak dicetak jika
+Baris reverse proxy ditampilkan ketika proxy lokal dijalankan bersama REST;
+URL dan port mengikuti `LOCAL_HTTPS_PROXY_PORT`. Pesan REST berasal dari Fiber
+`OnListen`, sehingga tidak dicetak jika
 server gagal membuka port. Informasi client menunjukkan target konfigurasi,
 bukan jaminan downstream sudah menerima koneksi karena koneksi gRPC dapat
 bersifat lazy.
@@ -586,8 +616,8 @@ diteruskan sebagai field baru. Response sukses tetap HTTP `200`, code `SS`,
 message `Register Successfully` / `Login Successfully`; data lowercase mengikuti bagian Browser Session Lifecycle. Login memerlukan allowed Origin dan JSON content type.
 
 Malformed JSON atau tipe field yang tidak sesuai menghasilkan HTTP `400`.
-`GET /api/v1/users` melewati authentication `Me` dan pemeriksaan role `admin`.
-`GET /api/v1/me` memakai authentication yang sama tanpa gate admin.
+GET/HEAD `/api/v1/users` memerlukan bearer unrestricted dengan exact `iam.user.read=true`.
+Metode yang tidak didukung pada path Users terdaftar menerima HTTP `405`, kode `MNA`, dan header `Allow`, tanpa panggilan Me atau RPC bisnis.
 
 URL yang tidak cocok dengan route terdaftar menghasilkan HTTP `404` yang
 dibedakan dari data bisnis yang tidak ditemukan:
@@ -598,7 +628,7 @@ dibedakan dari data bisnis yang tidak ditemukan:
 
 ## List Users
 
-Endpoint ini hanya dapat diakses principal dengan role name `admin`:
+REST dan gRPC sama-sama memeriksa exact `iam.user.read`; role ID, kode, dan nama tidak memberi akses. Filter `role` tetap menerima kode numerik:
 
 ```bash
 curl \
@@ -672,7 +702,8 @@ go run ./cmd/api
 ```
 
 File `.env` tidak dibaca otomatis oleh aplikasi; export nilainya melalui shell,
-container runtime, CI/CD, atau secret manager.
+container runtime, CI/CD, atau secret manager. Untuk eksekusi lokal lewat
+`make run` / `make all`, Makefile melakukan ekspor `.env` sebelum menjalankan binary.
 
 ### Autentikasi Caller grpc-auth
 
@@ -962,8 +993,10 @@ Beberapa bagian masih sengaja sederhana agar mudah dipelajari:
   feature users memiliki admin ListUsers dan self-profile PATCH. Filter tanggal/role dan pencarian keyword
   sudah diekspos, sedangkan field
   search, mode search, sort, dan field selection tetap ditentukan downstream.
-- Proxy atau load balancer aktual belum menjadi bagian repository.
-- Kontrak error bisnis dan response API belum difinalisasi.
+- Proxy/load balancer untuk production belum menjadi bagian repository;
+  proxy loopback `cmd/local` hanya mendukung pengembangan lokal.
+- Kontrak REST/error existing direkonsiliasi dalam referensi IAM; readiness target
+  environment dan mandatory backend DEP-01 tetap terpisah dan belum PASS.
 
 Perubahan eksperimen sebaiknya tetap disertai test dan tidak mengorbankan
 context propagation, deterministic behavior, atau resource cleanup.
@@ -1200,8 +1233,7 @@ pada read, dan mempertahankan bearer/locale/request ID/deadline/cancellation.
 Shared UserDetailService membungkus generated GetUser pada connection existing,
 tanpa memperlebar interface Service atau mengubah constructor lama.
 
-Detail memakai authentication per route sebelum legacy role-admin users group;
-ListUsers tetap memakai gate role yang sama. `/api/v1/me` tetap policy dan DTO
+Detail dan ListUsers masing-masing memakai authentication per route dan exact `iam.user.read`. `/api/v1/me` tetap memakai policy dan DTO
 actor sendiri; `/api/v1/users/me` adalah ID target invalid, bukan self alias.
 Public Register/Login serta profile/password/lifecycle/self/admin-session tetap.
 Semua success/error/preflight detail memakai `Cache-Control: no-store`, termasuk
@@ -1375,7 +1407,7 @@ Backend owns canonical email, duplicate account, ID/version, password hash/finge
 
 Sesudah create, caller dapat GET `/api/v1/users/23` dengan iam.user.read, PATCH `/api/v1/users/23/profile` dengan iam.user.update, atau PATCH `/api/v1/users/23/status` dengan iam.user.status.update. Masing-masing mengautentikasi dan memeriksa grant sendiri; create tidak otomatis mengaktifkan akun atau menjamin state/version untuk mutasi berikutnya. Default member dan must_change_password dari backend bersifat informasi, bukan grant bagi caller.
 
-POST collection serta OPTIONS dengan Access-Control-Request-Method POST memakai no-store sebelum CORS/auth, termasuk early error/replay. Allowed preflight tidak memanggil RPC; GET ListUsers dan preflight GET mempertahankan cache/role policy lama. Handler standalone juga no-store. Operasi bearer ini tidak memakai cookie fallback, BrowserPolicy, CSRF proof atau Origin wajib baru dan tidak pernah set/delete cookie atau menerbitkan token. CORS existing tetap memeriksa Origin bila dikirim; tidak ada env/CORS setting baru.
+POST collection serta OPTIONS dengan Access-Control-Request-Method POST memakai no-store sebelum CORS/auth, termasuk early error/replay. Allowed preflight tidak memanggil RPC; GET ListUsers tetap memakai cache policy sebelumnya; preflight GET tidak menjalankan otorisasi. Handler standalone juga no-store. Operasi bearer ini tidak memakai cookie fallback, BrowserPolicy, CSRF proof atau Origin wajib baru dan tidak pernah set/delete cookie atau menerbitkan token. CORS existing tetap memeriksa Origin bila dikirim; tidak ada env/CORS setting baru.
 
 Verifikasi HTTP fake SDK ada di root `./test/integration/users/...`; wire menggunakan UserService mock existing pada TLS1.3 bufconn di `./test/integration/authservice/...`, tanpa registrasi UserService kedua. Skenario menguji payload/PENDING/country presence, raw credential, metadata key tanpa Version, satu credential layanan, bearer asli, locale/request ID, deadline/cancellation, dependency/default-member/method/IAM denial, malformed snapshot dan constructor defaults. Barrier concurrency mencampur 36 caller create/replay/conflict, invalid input, Register/Login/ListUsers, self/target profile, detail/status/session pada satu koneksi; actor/credential/key/profile/generated result, precision, collections, field errors dan cookie diperiksa terpisah. Fakes tidak membuktikan transaksi/locking/replay persistence backend nyata, grant provisioning, frontend atau deployment. Smoke backend serta provisioning exact permission/method grant dan default-member readiness tetap pekerjaan rollout terpisah.
 
@@ -1429,7 +1461,7 @@ Options memakai HTTP 200/code SS/message `Role options retrieved successfully.`.
 
 Value adalah ID role string; role_code merupakan numeric code legacy sebagai string, bukan value atau immutable code. Description null/empty memakai name sebagai fallback label; nonempty whitespace/CR/LF/Unicode historis pada response tetap dipertahankan. Label display-only tidak dikirim sebagai identitas/grant. Route options didaftarkan sebelum detail, tanpa GetRole per item, label RPC, fetch seluruh halaman atau default ACTIVE-only. Grant/revoke nanti tetap memeriksa eligibility sendiri. Filter numeric role ListUsers existing tidak berubah.
 
-Role collection/options/detail dan malformed target memakai no-store sebelum CORS/auth serta pada handler standalone. Allowed GET preflight zero RPC; framework HEAD memakai protected read policy yang sama. Cookie-only tidak mengganti bearer, tidak ada mandatory Origin/CSRF baru, Set-Cookie/token atau inference login-required pada success/error. Existing CORS tetap memeriksa Origin bila dikirim. Semua public auth/user/session routes serta users GET/preflight/cache dan role gate legacy dipertahankan; tidak ada alias unversioned/mutasi role pada scope ini.
+Role collection/options/detail dan malformed target memakai no-store sebelum CORS/auth serta pada handler standalone. Allowed GET preflight zero RPC; framework HEAD memakai protected read policy yang sama. Cookie-only tidak mengganti bearer, tidak ada mandatory Origin/CSRF baru, Set-Cookie/token atau inference login-required pada success/error. Existing CORS tetap memeriksa Origin bila dikirim. Semua public auth/user/session routes serta query, cache, dan preflight Users GET dipertahankan; tidak ada alias unversioned/mutasi role pada scope ini.
 
 Verifikasi HTTP fake SDK berada di `./test/integration/roles/...`; TLS bufconn memperluas harness existing dengan satu RoleService mock registration, tetap bersama User/Profile/Auth/Session pada satu connection. Combined command `GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test ./test/integration/authservice/... ./test/integration/roles/...` lulus 584 tes/6 package saat pengujian read dan context. Skenario mencakup exact payload sort/search/filter/cursor, query parity list/options, fresh Me dan current denial, field/locale errors, nil/malformed success, RNF/public encoded Reason, status/code/fallback/ceil Retry-After, 504/499, TLS1.3/service credential/bearer/locale/request ID dan deadline/cancellation/already-ended contexts tanpa retry. Registry global tetap auth/common; RNF mempertahankan 404/public code dengan fallback NotFound existing, sedangkan Reason lain mengikuti fallback mapper masing-masing. Fakes tidak membuktikan database full-text ranking, cursor binding/read snapshot backend nyata, provisioning exact IAM/method/user grant, frontend atau deployment; smoke/rollout tersebut tetap terpisah.
 
@@ -1746,8 +1778,7 @@ A full no-op returns changed=false and [] without local version arithmetic.
 
 Only the three versioned access operations are added (standard HEAD follows
 GET); no self alias or alternate write method is introduced. Numeric path user
-IDs accept leading zeros; literal me is invalid. The independent access routes
-run before the broad legacy users admin group. Read ignores body and unused
+IDs accept leading zeros; literal me is invalid. Access routes have independent authorization. Read ignores body and unused
 Version/key; commands select user/code from path and version/key only from their
 headers. Use a separately authorized target detail or history read for Version,
 not Me's actor version. Backend owns freshness and can reject a later command.
@@ -1801,3 +1832,985 @@ GOCACHE=/tmp/rest-orc-go-cache`:
 - `rtk go build ./...` and `rtk go vet ./...`: passed.
 - `openspec validate add-user-application-access --strict`, gofmt and scoped tracked/untracked whitespace checks: passed.
 - Scope review: 42 files (25 existing edits / 17 new); 1,260 other baseline files unchanged. Existing constructor signatures, three intended routes, one UserService/ApplicationService registration each, root test placement and unchanged dependencies/env/main specs/archive/Graphify verified. No live backend, Docker, sibling edits or deployment were used.
+
+## Permission catalog
+
+Permission catalog adalah metadata terdaftar untuk pemilihan permission pada role.
+Bearer unrestricted wajib memiliki exact `iam.permission.read=true`; role admin,
+role-read dan role-permission-update tidak menggantikannya. Satu Me diikuti satu
+ListPermissions, tanpa lookup role/application atau perubahan authority.
+
+List/options menerima masing-masing satu `page`, `limit`, `last_id`, `keyword`,
+dan `application_code`. Default page/limit 1/20; page 1–2147483647 dan limit 1–100,
+tanpa pembatasan berdasarkan total. Leading zeros diterima. Application code
+opsional harus lowercase ASCII `[a-z][a-z0-9_]*`, 1–50 byte tanpa trim/case folding.
+Scope valid yang tidak ditemukan mempertahankan empty page backend tanpa lookup.
+Keyword menerima paling banyak 200 byte ASCII tercetak/whitespace sebelum dan
+sesudah normalisasi whitespace; empty/whitespace-only berarti tanpa search.
+Error field independen terakumulasi dan memakai locale EN/ID/ZH tanpa echo input.
+Permission tidak punya status; `statuses` ditolak bahkan kosong. `fields`, `sort`,
+`search`, `search_fields`, `search_mode`, `created_from`, `created_to`, `updated_from`,
+`updated_to`, dan exact `code` juga ditolak. Duplicate supported controls ditolak;
+unknown claims diabaikan dan tidak memberikan authority.
+
+Query memakai full safe projection, explicit `id DESC`, dan logical field
+`keyword`/FULL_TEXT_TRIGRAM. Dokumen pencarian backend saat ini berisi **kode
+permission saja**: description tidak dijanjikan cocok, tidak ada relevance ranking
+atau fallback search. Application scope dan keyword digabung AND. `last_id`
+opaque diteruskan sekali URL-decoded tanpa trim/decode tambahan, maksimal 2048
+byte. Reset cursor saat scope/keyword berubah; list/options dengan query identik
+memakai cursor yang sama. Penolakan backend tidak memicu repair, retry atau
+penggabungan beberapa halaman. Pagination total tetap numeric int64 tanpa
+konversi float; consumer JavaScript perlu penanganan presisi di atas 2^53.
+
+| Method | Route | Exact permission |
+| --- | --- | --- |
+| GET | `/api/v1/permissions` | `iam.permission.read` |
+| GET | `/api/v1/permissions/options` | `iam.permission.read` |
+
+```sh
+curl "$BASE_URL/api/v1/permissions?application_code=clm&keyword=document&page=1&limit=20" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+curl "$BASE_URL/api/v1/permissions/options?application_code=clm" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+List sukses memakai HTTP 200/code SS/message `Permissions retrieved successfully.`:
+
+```json
+{"code":"SS","message":"Permissions retrieved successfully.","data":{"items":[{"id":7,"application_id":5,"application_code":"clm","code":"clm.document.read","description":" Legacy NAME\té "}],"total":1,"page":1,"limit":20,"total_pages":1,"has_next":false,"has_prev":false,"next_cursor":""}}
+```
+
+Options memakai HTTP 200/code SS/message `Permission options retrieved successfully.`:
+
+```json
+{"code":"SS","message":"Permission options retrieved successfully.","data":{"items":[{"value":"clm.document.read","label":"clm.document.read -  Legacy NAME\té "}],"total":1,"page":1,"limit":20,"total_pages":1,"has_next":false,"has_prev":false,"next_cursor":""}}
+```
+
+ID permission 7 dan application ID 5 tetap numeric; options value adalah kode
+permission, sesuai `PermissionSet.codes` pada kontrak role. Label adalah exact
+`code - description`; description kosong menghasilkan `code - `, tanpa fallback
+name. Lima field permission dan delapan field pagination dipertahankan, termasuk
+teks historis, total int64, cursor dan false flags; empty items adalah `[]`.
+Tidak ada status/name/version/timestamp atau effective grant buatan. IAM/system
+atau disabled-application definitions yang dikembalikan backend tetap metadata,
+bukan bukti eligibility untuk role command. Malformed success gagal seluruhnya
+sebagai safe 500 tanpa partial rows, invent metadata atau recovery RPC.
+
+Kedua route memakai no-store termasuk local/CORS/auth/backend errors dan allowed
+GET preflight. Preflight selesai tanpa RPC. Origin opsional mengikuti exact-origin
+CORS existing; tidak ada CSRF proof baru, cookie authentication, Set-Cookie atau
+token response. Body (termasuk malformed JSON) dan Version/Idempotency-Key read
+yang tidak dipakai diabaikan. Inherited mutation metadata dihapus dari salinan;
+shared safe status/code/locale/field/Retry-After dan 499/504 tetap berlaku. Standard
+protected HEAD mengikuti GET; tidak ada permission detail/mutation/self/unversioned
+alias. Legacy users, catalog, assignment, application-access dan auth tetap.
+
+### Permission catalog verification
+
+Root scenario tests exercise local query/authorization, HTTP fake-SDK contracts,
+constructor defaults/injected service compatibility, and generated PermissionService
+calls over verified TLS1.3 bufconn on the existing shared connection. They cover
+safe EN/ID/ZH fields/unknown-Reason fallback, Retry-After, context termination,
+int64 totals, historical/empty descriptions and cookie/cache isolation. The
+controlled 30-request barrier scenario mixes permission list/options with role
+and application catalogs, target detail, user-role grants/revokes/history,
+application-access history and public login, with distinct request metadata,
+scopes/search/cursors, results/errors and credentials.
+
+These controlled dependencies verify REST orchestration and secure wire contracts;
+they do not establish live database search documents/cursor snapshots, current
+backend policy state or deployment readiness. Before a separately authorized
+rollout, the configured service must already have Me and the exact
+`/permission.v1.PermissionService/ListPermissions` method allowlisted in IAM,
+the actor must retain `iam.permission.read`, and backend logical-search
+projections must be ready. Backend denial is returned without mode/credential
+fallback. No SDK/env/persistence migration is required. Reading/selecting a
+permission does not change role mappings, assignments, application access or
+account state; later commands independently enforce their current authority and
+eligibility. No live backend, Docker, sibling change or deployment is part of
+this implementation.
+
+Final checks (2026-11-08), with `GOWORK=off GOCACHE=/tmp/rest-orc-go-cache`:
+
+- Focused affected suite: 2,672 tests / 34 packages passed.
+- `rtk go test ./...`: 3,721 tests / 138 packages passed.
+- `rtk go test -race ./test/integration/... ./test/features/permissions/... ./test/client/authservice/... ./test/app/... ./test/features/auth/handler/...`: 2,672 tests / 34 packages passed without a race report.
+- `rtk go build ./...` and `rtk go vet ./...`: passed.
+- `openspec validate add-permission-catalog --strict`, gofmt and tracked/new-file whitespace checks: passed.
+- Scope review: 14 existing file edits, 27 implementation/test additions and 5 change artifacts; 520 tracked baseline files unchanged. Dependencies/env/main specs/archive/Graphify preserved; no live backend, Docker, sibling edits, Git commit or deployment.
+
+
+## Role creation
+
+`POST /api/v1/roles` memerlukan bearer unrestricted dan exact `iam.role.create`.
+Grant read/update/permission-update, admin role, wildcard atau assignment/access
+permission tidak menggantikannya. Satu Me diikuti satu CreateRole tanpa lookup
+katalog tambahan; create tidak memberikan hak read dan sebaliknya.
+
+Body JSON object memakai required string `application_code`, `code`, `name`,
+optional nullable string `description` dan optional array `permission_codes`.
+Kode/name/description dipangkas whitespace Unicode di sekelilingnya. Application
+code lowercase `[a-z][a-z0-9_]*` maksimal 50 byte; kode role tepat dua segmen
+`application.role`, maksimal 100 byte, prefix aplikasi sama, tanpa case folding.
+Name 1–50 dan description 0–100 **rune Unicode**, valid UTF-8 tanpa NUL; internal
+text dipertahankan, bukan dibatasi ASCII/byte seperti beberapa input profil/katalog.
+Description omitted/null tetap absent; empty/whitespace-only tetap selected empty
+pada request untuk mempertahankan fingerprint idempotency, meski SQL hasilnya null.
+Permission codes dipangkas, diurutkan dan dideduplikasi sebagai set. Tiap kode
+lowercase minimal tiga segmen, prefix aplikasi sama, maksimal 150 byte. Omitted,
+null dan [] berarti set kosong, tanpa default permission. Tidak ada cap 20 item;
+HTTP/gRPC size limits existing tetap berlaku. Error field bisnis independen
+terakumulasi dengan locale EN/ID/ZH tanpa echo input. Eligibility/registration
+aplikasi serta permission tetap diperiksa backend oleh satu command.
+
+
+Creation sukses memakai HTTP 200/code SS/message `Role created successfully.`,
+data tepat `role` dan `permissions`. Role memakai 13 field safe view katalog;
+permission memakai id/application_id/application_code/code/description. Numeric
+role_code berbeda dari role ID; version berupa string. Snapshot asli creation
+ACTIVE/nonsystem/version "1" berlaku juga untuk retained replay, bukan state role
+terbaru. Nullable description/timestamps tetap explicit null; timestamp valid
+mempertahankan pecahan UTC RFC3339 dan text/count/order backend dipertahankan.
+Set hasil harus sama dengan permission codes ternormalisasi, dengan ID/code
+berbeda dan aplikasi yang sesuai. Empty permissions adalah []. Malformed success
+menghasilkan safe 500 tanpa data parsial/refetch/retry/compensation; error setelah
+command dapat terjadi sesudah commit dan tidak membuktikan rollback backend.
+
+
+Wajib tepat satu `Idempotency-Key` header nonblank printable ASCII 1–200 byte;
+nilai setelah parsing HTTP dipertahankan, termasuk koma dan spasi internal, tanpa
+trim/collapse tambahan di aplikasi. Transport HTTP dapat menormalkan whitespace
+di tepi sebelum handler; byte mentah tersebut tidak direkonstruksi. Batas panjang
+berlaku pada nilai hasil parsing. Key missing/repeated/invalid
+menghasilkan safe 400, tanpa fallback dari body/query/Me atau generated key.
+Creation tidak memerlukan Version/reason; malformed/repeated Version diabaikan.
+Metadata command menyalin context, menghapus inherited version/key dan memasang
+key pilihan tepat sekali tanpa mengubah parent. Tidak ada Content-Type/Origin/CSRF
+requirement baru; supplied Origin tetap mengikuti CORS existing. Body harus satu
+JSON object UTF-8 valid; known-field type salah/null root/array/scalar/malformed
+JSON ditolak. Required null/missing gagal validasi bisnis; unknown fields termasuk
+status, is_system, IDs, version, role_code, reason, permissions dan body key
+diabaikan untuk tipe JSON apa pun dan tidak memilih state/authority. Query tidak
+mengisi body. Respons/preflight/error memakai no-store, tanpa cookie/token effect.
+
+
+| Method | Route | Exact grant |
+| --- | --- | --- |
+| POST | `/api/v1/roles` | `iam.role.create` |
+
+```sh
+curl -X POST "$BASE_URL/api/v1/roles" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: create,key" \
+  -d '{"application_code":"clm","code":"clm.reviewer","name":"审核员","description":"","permission_codes":["clm.contract.read","clm.contract.update"]}'
+```
+
+```json
+{"code":"SS","message":"Role created successfully.","data":{"role":{"id":10,"code":"clm.reviewer","name":"审核员","description":null,"application_id":5,"application_code":"clm","status":"ACTIVE","is_system":false,"version":"1","role_code":3,"created_at":"2026-10-20T08:09:10.123456789Z","updated_at":null,"affected_user_count":0},"permissions":[{"id":100,"application_id":5,"application_code":"clm","code":"clm.contract.read","description":"Permission 0"},{"id":101,"application_id":5,"application_code":"clm","code":"clm.contract.update","description":"Permission 1"}]}}
+```
+
+Backend memeriksa ulang current actor/method/IAM authority, aplikasi ACTIVE yang
+nonsystem/non-IAM, uniqueness dan same-application permission registration.
+Database mengalokasikan IDs/numeric role_code; transaksi role/mappings/audit/
+outbox/idempotency sepenuhnya backend-owned. Fresh Me dan satu CreateRole berlaku
+untuk setiap caller retry. Retained replay mengembalikan snapshot asli setelah
+current authority checks, tanpa GetRole untuk state terbaru. Canonical permission
+set membuat reorder/duplicates ekuivalen; perubahan description presence bisa
+menjadi konflik meski hasil storage null sama. REST tidak menyimpan fingerprint,
+key/replay record, TTL atau cache dan tidak melakukan auto-retry/refetch/key
+replacement/compensation setelah conflict, duplicate, resource-busy, commit error
+atau malformed success. Caller menangani hasil ambigu memakai intent/key yang
+sama sesuai kontrak backend. Shared safe status/code/locale/fields/Retry-After dan
+499/504 dipertahankan tanpa global registry changes atau private-error disclosure.
+Tidak ada role assignment, app-access grant, user/session change atau role
+update/status/permission-replacement endpoint yang ditambahkan.
+
+
+### Role creation verification
+
+Root scenarios verify domain Unicode/presence/set/key contracts, create-only
+permission checks, exact fake-SDK HTTP payload/result/error mapping and generated
+RoleService calls over the existing verified TLS1.3 bufconn connection. Wire
+cases cover old constructors, one configured credential/original bearer, selected
+empty versus omitted description, empty permissions, no Version metadata, encoded
+role/application eligibility/idempotency/duplicate failures, EN/ID/ZH fields and
+unknown-Reason fallback, Retry-After, deadlines/cancellation and no retry. The
+controlled 30-request barrier mixes new creation/original replay/conflict, role/
+permission/application catalogs, assignments, user-access history, detail and
+public login with independent actors/keys/Unicode/presence/sets/results/locales/
+errors/cookies. The focused creation wire race scenarios pass without a race
+report.
+
+Fakes and TLS verify REST orchestration, payload presence and wire isolation;
+they do not establish live backend transaction/locking/replay/audit/outbox
+persistence or deployment readiness. Before a separately authorized rollout,
+Me and exact `/role.v1.RoleService/CreateRole` must already be allowlisted for the
+configured service in IAM, the actor must retain iam.role.create and eligible
+business applications/registered permissions must already exist. REST adds no
+SDK/env/local-state migration. Rollback removes the additive REST command; it
+does not delete already committed backend roles/mappings or compensate audit.
+No live backend, Docker, sibling changes, provisioning or deployment is used.
+
+## Role information update
+
+`PATCH /api/v1/roles/{role_id}` memerlukan bearer unrestricted dan exact
+`iam.role.update=true`, tanpa admin-role gate atau read/create/catalog grant.
+Satu Me diikuti satu UpdateRole; tidak ada GetRole, catalog pre-read, retry,
+refetch atau side effect cookie/token. Target hanya numeric path 1–2147483647,
+leading zeros diterima; body/query/actor ID/numeric role_code tidak memilih target.
+
+Body harus non-null JSON object UTF-8. Hanya nullable string `name` dan
+`description` dipakai. Omitted/null berarti unchanged. Minimal satu string
+harus dipilih: {}, all-null dan unknown-only gagal 400. Selected name setelah
+trim Unicode whitespace harus 1–50 rune; description 0–100 rune. NUL/invalid
+UTF-8 ditolak; internal Unicode/whitespace dipertahankan. `description:""`
+atau whitespace-only memilih clear ke backend SQL NULL; null tidak clear.
+Mask dibangun server dalam urutan name lalu description. Caller field_mask,
+IDs, code/application, status/is_system, permission_codes/permissions, version,
+expected_role_version, reason, changed dan body key diabaikan apa pun JSON type.
+
+Version wajib tepat satu header berisi ASCII decimal positive int64
+1–9223372036854775807; leading zeros diterima, signs/fractions/spaces/commas dan
+repeats ditolak. Nilainya menjadi present expected_role_version protobuf,
+bukan metadata version, Me version atau user auth_version. Idempotency-Key
+opsional; jika present harus satu nilai nonblank printable ASCII 1–200 byte.
+Nilai parsed dipertahankan termasuk comma/internal spaces, tanpa split/trim
+aplikasi; HTTP parser dapat menormalkan edge OWS sebelum handler. Repeated,
+empty/blank, overlong, control/non-ASCII key ditolak. Batas key REST mengikuti
+creation/profile existing, lebih sempit dari Unicode key producer. Parent
+mutation metadata dibersihkan dari copy, tanpa memutasi context parent.
+
+| Method | Route | Exact grant | Version | Idempotency-Key |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v1/roles`, `/roles/options`, `/roles/{role_id}` | `iam.role.read` | ignored | ignored |
+| POST | `/api/v1/roles` | `iam.role.create` | ignored | required |
+| PATCH | `/api/v1/roles/{role_id}` | `iam.role.update` | required | optional |
+
+```bash
+curl -X PATCH "$BASE_URL/api/v1/roles/10" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Version: 9007199254740993' \
+  -H 'Idempotency-Key: role-update-10' \
+  -d '{"name":" 审核员 ","description":""}'
+```
+
+Name-only `{"name":"Reviewer"}` tidak mengubah description. Description-only
+`{"description":"Updated description"}` tidak mengubah name; key boleh omitted.
+Sukses HTTP 200/code SS/message `Role updated successfully.` mempunyai data
+tepat role dan changed, termasuk false. Contoh hasil no-op/original replay:
+
+```json
+{"code":"SS","message":"Role updated successfully.","data":{"role":{"id":10,"code":"clm.legal_reviewer","name":"审核员","description":null,"application_id":5,"application_code":"clm","status":"DISABLED","is_system":false,"version":"9007199254740993","role_code":3,"created_at":"2026-10-20T08:09:10.123456789Z","updated_at":null,"affected_user_count":0},"changed":false}}
+```
+
+Role memakai 13-field safe catalog view: distinct numeric IDs/role_code, version
+string tanpa float, nullable description/timestamps, timestamp UTC berpresisi,
+backend text/count/status unchanged. Tidak ada permissions/replay flag atau
+version tambahan. Malformed success gagal seluruhnya dengan safe 500; command
+mungkin sudah committed, sehingga REST tidak memperbaiki, retry atau kompensasi.
+
+Backend melindungi system/IAM/legacy IAM role bahkan untuk nominal no-op dan
+system application; custom role DISABLED atau dalam business application DISABLED
+bukan alasan penolakan lokal REST. Current exact method/IAM/permission checks,
+protection, eligibility dan version tetap downstream-owned. New stale input
+menghasilkan VC sebelum no-op, termasuk nilai sama. Same-value valid tetap
+satu command: changed=false dan backend NO_OP audit tanpa increment/event.
+Perubahan efektif increment version sekali. REST tidak mengalkulasi changed
+atau version dan tidak mengubah user/auth versions, sessions, assignment,
+role permissions atau application access.
+
+Key scope adalah verified actor + exact UpdateRole method + target role + key;
+fingerprint normalized fields/presence/expected version tetap backend-owned.
+Fresh authority mendahului retained replay, replay mendahului current version
+comparison. Equivalent caller retry mengembalikan original safe result retained
+24 jam, bukan current role setelah edit berikutnya. Changed intent menghasilkan
+IC; scope target lain independen. RNF/SRP/SAP/VC/IC/RB dan current denial/dependency/
+structured EN/ID/ZH fields, unknown-Reason fallback, Retry-After serta 499/504
+mengikuti shared safe error mapper. Uncertain commit tidak menyatakan rollback.
+Tidak ada replay cache, generated key atau retry otomatis di REST.
+
+No-store berlaku pada success/no-op/replay dan early CORS/auth/header/path/body/
+dependency errors, termasuk standalone handler. Supplied Origin divalidasi;
+Origin/CSRF proof tidak menjadi syarat baru. Allowed PATCH preflight memakai
+nol RPC. GET/options/detail/HEAD dan POST creation mempertahankan kontraknya;
+tidak ada collection PATCH, PUT/DELETE, status/replacement/action/self/unversioned
+alias atau provisioning/deployment yang ditambahkan.
+
+### Role update verification
+
+Root domain/usecase/gateway/handler scenarios cover header and Unicode bounds,
+optional presence, exact masks, response ownership, original context and grant
+ordering. Fake-SDK HTTP tests cover update-only authority, changed/no-op/replay,
+changed-payload/presence/version conflicts, independent targets, protected
+system/IAM/legacy roles, stale same-value input, safe business/dependency errors,
+malformed success and GET/POST/PATCH coexistence. The no-op/original-replay JSON
+above is asserted against the shared fixture.
+
+Generated-SDK tests use the existing verified TLS1.3 bufconn transport with one
+RoleService registration, exact UpdateRole method/five-field payload, configured
+service credential/original bearer, optional key, old constructors, copied locale/
+request metadata, safe encoded errors/Retry-After and bounded context cleanup.
+A deterministic 33-request barrier mixes update/no-op/original replay/conflict,
+read/creation, permission/application catalogs, user detail/assignment/access and
+public login with distinct actors, targets, versions, keys/presence, locales,
+results/errors and cookie effects on one reused connection.
+
+Controlled fakes/TLS/race checks verify REST orchestration and wire isolation;
+they do not prove live backend transaction/locking/version/audit/outbox/replay
+persistence, live IAM provisioning or deployment readiness. Before a separately
+authorized rollout, Me and `/role.v1.RoleService/UpdateRole` must be allowlisted
+for the configured service/IAM namespace and actors must retain iam.role.update.
+No SDK/env/local-state migration is needed. Rolling back the additive endpoint
+does not undo backend role updates already committed. No Docker or live backend
+is used by these deterministic checks.
+
+## Role status management
+
+`PATCH /api/v1/roles/{role_id}/status` memerlukan unrestricted bearer dengan exact
+`iam.role.update=true`, tanpa admin-role/read/create gate. Satu Me diikuti satu
+ChangeRoleStatus, tanpa GetRole/catalog/assignment lookup atau automatic retry.
+Target hanya ASCII-decimal path 1–2147483647, leading zeros diterima. Actor ID,
+body/query role_id dan numeric role_code tidak memilih target.
+
+Body harus non-null JSON object UTF-8 dengan required string status dan reason.
+Status harus persis ACTIVE atau DISABLED, tanpa trim/case folding. Reason memakai
+trim Unicode edge whitespace, lalu 3–500 Unicode runes, valid UTF-8 dan tanpa
+NUL; internal text/whitespace/non-NUL Unicode dipertahankan. Missing/null/blank/
+wrong known types gagal 400; independent semantic fields memakai EN/ID/ZH.
+Reason audit-only, tidak dikembalikan atau dimasukkan pesan error/log baru.
+Unknown fields diabaikan apa pun JSON type, termasuk id/role_id/code/application,
+name/description/is_system, permissions/permission_codes/field_mask, version,
+expected_role_version, changed dan body key; query tidak mengisi fields/headers.
+
+Version dan Idempotency-Key masing-masing wajib satu parsed HTTP value.
+Version harus ASCII-decimal positive int64 1–9223372036854775807, leading zeros
+accepted; missing/repeated/signs/spaces/fractions/commas/overflow ditolak. Version
+menjadi present expected_role_version payload, bukan user auth_version/Me version
+atau gRPC version metadata. Key harus nonblank printable ASCII 1–200 byte,
+opaque termasuk comma/internal spaces; absent/blank/repeated/control/non-ASCII/
+overlong ditolak. HTTP parser dapat menormalkan edge OWS sebelum handler; REST
+tidak split/trim tambahan atau generate key. Parent mutation metadata dibersihkan
+dari copy, kemudian tepat satu selected key dipasang tanpa mutasi parent.
+
+| Method | Route | Exact grant | Version | Idempotency-Key |
+| --- | --- | --- | --- | --- |
+| GET/HEAD | `/api/v1/roles`, `/api/v1/roles/options`, `/api/v1/roles/{role_id}` | `iam.role.read` | ignored | ignored |
+| POST | `/api/v1/roles` | `iam.role.create` | ignored | required |
+| PATCH | `/api/v1/roles/{role_id}` | `iam.role.update` | required | optional |
+| PATCH | `/api/v1/roles/{role_id}/status` | `iam.role.update` | required | required |
+| PUT | `/api/v1/roles/{role_id}/permissions` | `iam.role.permission.update` | required | required |
+
+```bash
+curl -X PATCH "$BASE_URL/api/v1/roles/10/status" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Version: 9007199254740993' \
+  -H 'Idempotency-Key: role-status-10' \
+  -d '{"status":"DISABLED","reason":" 暂停审核员 "}'
+```
+
+HTTP 200/code SS/message `Role status changed successfully.` memakai data tepat
+role_id numeric, literal status, positive int64 version decimal string dan changed
+boolean, termasuk false. Contoh no-op/original retained result:
+
+```json
+{"code":"SS","message":"Role status changed successfully.","data":{"role_id":10,"status":"DISABLED","version":"9007199254740993","changed":false}}
+```
+
+Nil/wrong/invalid target, wrong/invalid status atau invalid version pada success
+menjadi safe 500 seluruhnya; target/status hasil diverifikasi terhadap original
+request yang tidak terpengaruh mutasi dependency. Tidak ada role/permissions,
+reason, affected count, replay flag atau credential. REST tidak menghitung version
+atau changed, refetch current state, repair/retry atau melakukan compensating write;
+error sesudah dispatch tidak membuktikan backend rollback.
+
+System/IAM/legacy IAM role dan system application tetap dilindungi backend,
+bahkan nominal no-op; custom role dalam business application DISABLED tidak
+ditolak lokal. New stale input menghasilkan VC sebelum no-op, termasuk status
+sama. Same-status valid tetap satu command: backend NO_OP audit tanpa increment/
+event. Effective change menaikkan role version sekali. Backend memegang atomic
+status/version/audit/outbox/key persistence, resource-busy dan commit uncertainty.
+Disable memengaruhi next authoritative permission evaluation; REST tidak mengubah
+role-permission mappings, user/auth versions, sessions/refresh, assignments atau
+application access. Enable tidak memulihkan revoked assignments, overlap eligible
+roles tetap backend-owned; compact response tidak menyatakan global logout atau
+menyediakan daftar effective/affected users.
+
+Scope key adalah verified actor + exact ChangeRoleStatus method + target role + key.
+Fingerprint normalized status/reason/expected-version presence, expiry dan retained
+result 24 jam dimiliki backend. Fresh authority mendahului replay, replay mendahului
+current version comparison. Equivalent caller retry mengembalikan original compact
+result meski target kemudian berubah. Changed status/reason/version dengan retained
+key menghasilkan IC; target lain independen. Tidak ada local replay/cache/fingerprint,
+generated key atau automatic retry. RNF/SRP/SAP/VC/IC/RB, current method/IAM denial,
+structured EN/ID/ZH fields, unknown-Reason fallback, Retry-After dan 499/504 mengikuti
+shared safe mapper tanpa reason/private/credential leakage.
+
+No-store berlaku sebelum CORS/auth pada exact role target/status termasuk malformed
+numeric targets, configured API prefix, case/trailing-slash policy existing dan
+standalone handler. Unrelated descendant/legacy ListUsers cache policy tetap.
+Allowed PATCH preflight menggunakan nol RPC; supplied Origin divalidasi tanpa
+mandatory Origin/CSRF proof baru. Cookies tidak mengautentikasi, diterbitkan atau
+dihapus; tidak ada access/refresh token output. GET/HEAD, POST dan information PATCH
+mempertahankan kontraknya. Information body status tetap ignored dan key opsional.
+Tidak ada GET-status, PUT/DELETE, enable/disable/action/self/unversioned alias,
+permission replacement, assignment/access provisioning atau deployment.
+
+### Role status verification
+
+Root domain/usecase/gateway/handler scenarios cover exact literal states, Unicode
+reason bounds/presence, required technical headers, original context, authorization
+order, nil/direct guards, response shape/ownership and malformed-success rejection.
+Fake-SDK HTTP tests cover changed/no-op, retained replay, changed-status/reason/
+version conflicts, independent targets, stale same-status, system/IAM/legacy and
+system-application protection, disabled-business-application acceptance and shared
+safe encoded errors/locales/Retry-After/499/504. The compact no-op/replay JSON above
+is asserted against its shared fixture.
+
+Generated-SDK tests use one RoleService registration on the shared verified TLS1.3
+bufconn connection. They verify exact ChangeRoleStatus method/four-field payload,
+status/version presence, selected key, old-constructor defaults, original bearer,
+one configured credential, safe copied locale/request metadata, current method/IAM/
+permission denial, errors and bounded context cleanup (already-ended contexts make
+zero wire calls). A deterministic 36-request barrier mixes status change/no-op/
+replay/conflict, role information update/creation/reads, permission/application
+catalogs, user detail/assignment/access and public login with distinct actor/target/
+state/reason/version/key/locale/result/error/browser outcomes and one reused
+connection. Early cache tests include custom API prefix, malformed targets, case/
+trailing-slash behavior, allowed preflight and unrelated-path/legacy-cache isolation.
+
+Controlled fake/TLS/race tests verify REST orchestration and transport isolation;
+they do not prove live backend transaction/locking/version/audit/outbox/replay
+persistence, IAM provisioning or deployment readiness. A separately authorized
+rollout needs Me and exact `/role.v1.RoleService/ChangeRoleStatus` allowlisted for
+the configured service/IAM namespace and current actor iam.role.update authority.
+There is no SDK/env/local-state migration. Removing this additive endpoint does
+not undo already committed role status/version/audit. No live backend, Docker,
+sibling changes, provisioning or deployment is used by deterministic tests.
+
+### Role permission replacement
+
+`PUT /api/v1/roles/{role_id}/permissions` mengganti seluruh mapping permission
+melalui satu Me lalu satu ReplaceRolePermissions. Unrestricted bearer wajib punya
+exact `iam.role.permission.update=true`; admin-role, wildcard, `iam.role.update`,
+read/create dan permission-catalog grants tidak menggantikannya. Caller tidak wajib
+memiliki setiap permission yang dipilih. Tidak ada role/catalog/assignment pre-read.
+Target hanya numeric path 1–2147483647, leading zeros diterima.
+
+```bash
+curl -X PUT "$BASE_URL/api/v1/roles/10/permissions" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Version: 9007199254740993' \
+  -H 'Idempotency-Key: role-permissions-10' \
+  -d '{"permissions":{"codes":["clm.contract.read","clm.contract.approve"]},"reason":"Review policy revised"}'
+```
+
+Body wajib object JSON UTF-8 non-null. `permissions` wajib object non-null;
+missing/null ditolak 400 agar tidak menghapus mapping tanpa intent. Present
+`permissions:{}`, `permissions:{"codes":null}` atau `permissions:{"codes":[]}`
+memilih set kosong untuk menghapus semua mapping. Contoh clear:
+
+```json
+{"permissions":{"codes":[]},"reason":"Remove obsolete role grants"}
+```
+
+Codes harus array string; null/nonstring elements ditolak. Tiap code di-trim Unicode
+edge whitespace, harus lowercase ASCII dengan grammar
+`[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}` maksimal 150 byte, lalu disalin, disortir
+dan dideduplikasi. Tidak ada cap 20 item; batas ukuran transport tetap berlaku.
+Registered membership dan kecocokan namespace serta application ID dengan role
+sepenuhnya diputuskan backend, tanpa lookup tambahan. Ini full replacement,
+bukan merge/grant/revoke. Unknown root/set fields diabaikan apa pun JSON type,
+termasuk root permission_codes, identity/application/name/status/field_mask/version/
+expected_role_version/idempotency_key. Query tidak mengisi body atau preconditions.
+
+Reason wajib string, Unicode edge trim lalu 3–500 runes, valid UTF-8 tanpa NUL;
+internal text/whitespace dipertahankan. Reason audit-only, tidak dikembalikan atau
+dicetak ke log/error baru. Independent semantic fields `permissions`,
+`permissions.codes` dan `reason` memakai safe EN/ID/ZH messages.
+
+Version dan Idempotency-Key masing-masing wajib tepat satu parsed HTTP value.
+Version ASCII decimal positive int64 1–9223372036854775807, leading zeros accepted,
+tanpa float conversion. Missing/repeated/blank/sign/spaces/fractions/commas/overflow
+ditolak. Version menjadi present expected_role_version payload, bukan user/auth
+version atau gRPC version metadata. Key nonblank printable ASCII 1–200 byte;
+repeated/control/non-ASCII/overlong ditolak. Comma/internal spaces opaque; parser
+HTTP dapat menormalkan edge OWS, aplikasi tidak trim/split tambahan atau generate
+key. Parent mutation metadata dibersihkan dari copy lalu selected key dipasang sekali.
+
+Success HTTP 200/code SS/message `Role permissions replaced successfully.` memakai
+data tepat `role`, `permissions`, `changed` termasuk false. Role memakai safe 13
+fields katalog, version decimal string, nullable description/timestamps eksplisit,
+UTC timestamp dengan fractional precision dan original affected_user_count.
+Permission memakai id/application_id/application_code/code/description, backend
+order/text dan exact selected set; empty `permissions` selalu []. Tidak ada reason,
+replay flag, extra top-level IDs/versions, credentials atau effective grants.
+Malformed/mismatched/nil success gagal seluruhnya dengan safe 500/data=[].
+
+Backend tetap memegang protection system/IAM/legacy roles dan system application,
+registered same-app set, locks, optimistic version dan atomic mapping/version/audit/
+outbox/key. Custom role dalam DISABLED business application tidak diblok REST.
+New stale same-set/empty-on-empty tetap VERSION_CONFLICT sebelum no-op. Valid
+same-set tetap satu RPC dengan changed=false dan backend NO_OP audit tanpa
+version/event; effective replacement/clear menaikkan role version sekali.
+Current authority mendahului retained replay; replay mendahului version check.
+Backend menyimpan original safe result 24 jam; equivalent canonical set/reason/
+version/key retry mengembalikan original role/permissions/changed meski state
+kemudian berubah. Changed retained intent menghasilkan IDEMPOTENCY_CONFLICT;
+actor/exact method/target/key tetap scope backend. REST tidak cache replay,
+refetch/retry/compensate atau menyatakan rollback pasti setelah error dispatch.
+
+Replacement memakai shared verified TLS1.3+ connection, configured service credential,
+original bearer, locale/request ID dan parent cancellation/earlier deadline. Safe
+public status/code/structured fields/fallback/Retry-After/499/504 tetap shared.
+Tidak ada perubahan user/auth versions, sessions, assignments, application access,
+role name/status atau permission definitions. Efek pada evaluasi permission berikut
+serta kontribusi overlapping eligible roles tetap backend-owned; tidak menjanjikan
+global logout atau seluruh akses user dicabut.
+
+Exact target/permissions mendapat no-store sebelum CORS/auth termasuk malformed
+role target dan early errors, configured prefix/case/trailing-slash serta standalone
+handler. Allowed PUT preflight nol RPC; supplied Origin tetap exact-origin validated,
+tanpa mandatory Origin/CSRF proof. Cookies tidak mengautentikasi, diterbitkan atau
+dihapus dan tidak ada token response. Existing read/creation/information/status
+routes mempertahankan kontraknya, termasuk optional key information PATCH.
+Tidak ada action/self/unversioned/grant/revoke atau alternative-method aliases.
+
+### Role permission replacement verification
+
+Focused scenarios memakai existing runners, controlled fakes dan satu RoleService
+registration pada shared verified TLS1.3 bufconn connection. Coverage mencakup
+required set presence/clear, canonical sets di atas 20 item, exact grants,
+precise required headers, safe role/set/changed results, current no-op/stale/replay/
+conflict outcomes, protected roles, same-app errors, locales/fallback/Retry-After,
+bounded context dan mutation ownership. Controlled backend responses memverifikasi
+REST forwarding; tes ini tidak membuktikan transaksi database grpc-auth.
+
+Mixed concurrency memakai deterministic barrier untuk 45 request replacement,
+clear, no-op, retained replay/conflict, role status/information/creation/catalog,
+permission/application catalog, user detail/assignment/access dan public login.
+Asersi memeriksa exact payload, actor/bearer/metadata/locale, original selected set,
+reason/key/version, per-request result/error/cookies, satu Me per protected request,
+nol Me untuk public login, tanpa follow-up command dan satu shared dial.
+
+```bash
+go test ./test/features/roles/... ./test/client/authservice/... ./test/features/auth/handler/... ./test/app/... ./test/integration/roles/... ./test/integration/authservice/...
+go test -race ./test/features/roles/... ./test/client/authservice/... ./test/features/auth/handler/... ./test/app/... ./test/integration/roles/... ./test/integration/authservice/...
+go test ./...
+go build ./...
+go vet ./...
+```
+
+Deployment perlu Me dan exact `/role.v1.RoleService/ReplaceRolePermissions`
+allowlisted bagi configured service/IAM namespace serta current actor exact
+`iam.role.permission.update`. Tidak ada SDK upgrade, runtime-key atau local storage
+migration. Melepas endpoint additive ini tidak membatalkan mapping/version/audit
+yang sudah committed. Verifikasi lokal tidak memakai Docker, live backend,
+provisioning, sibling changes atau deployment.
+
+## Effective permissions
+
+Filter `application_code` pada effective-permission reads mengikuti backend: satu
+nilai query yang sudah di-URL-decode, lalu `strings.TrimSpace`. Omitted, kosong
+atau Unicode-whitespace-only berarti namespace yang diizinkan untuk service
+caller. Nilai nonempty harus lowercase `[a-z][a-z0-9_]*`, maksimal 50 byte
+setelah trim; nilai duplikat (termasuk identik) ditolak. Ini berbeda dari filter
+catalog yang tidak melakukan trim dan menolak nilai kosong saat dikirim.
+Target user memakai path numerik 1–2147483647; leading zeros diterima. Error
+semantik target/filter independen dilokalkan tanpa menyalin input ke pesan.
+
+Dua endpoint memakai bearer unrestricted dan response yang sama:
+
+| Endpoint | Grant actor tambahan | RPC setelah satu Me |
+| --- | --- | --- |
+| `GET /api/v1/me/effective-permissions` | Tidak ada grant administratif | `GetMyEffectivePermissions` |
+| `GET /api/v1/users/{user_id}/effective-permissions` | Exact `iam.user.read=true`, termasuk target=self | `GetUserEffectivePermissions` |
+
+Role admin, wildcard, permission catalog/role/session atau application filter tidak
+menggantikan grant target. Target hanya dari path; self selalu dari verified
+principal. `must_change_password=true` ditolak sebelum RPC baca. GET dan HEAD
+memakai handler serta otorisasi yang sama, didaftarkan sebelum middleware admin
+legacy agar HEAD tidak mewarisi gate ListUsers. Me existing tetap satu RPC dan
+mengembalikan boolean permission map miliknya; endpoint baru membaca sumber role
+melalui satu RPC terpisah, tanpa mengagregasi Me/catalog/assignment/access.
+
+```bash
+curl "$API_URL/api/v1/me/effective-permissions" \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+
+curl --get "$API_URL/api/v1/users/23/effective-permissions" \
+  --data-urlencode 'application_code= sales ' \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+Contoh target ACTIVE dengan dua sumber untuk permission yang sama:
+
+```json
+{"code":"SS","message":"Effective permissions retrieved successfully.","data":{"user_id":23,"user_status":"ACTIVE","version":"9007199254740993","permissions":[{"code":"sales.invoice.read","roles":[{"role_id":10,"code":"sales_reader"},{"role_id":12,"code":"sales_reviewer"}]},{"code":"sales.invoice.write","roles":[{"role_id":12,"code":"sales_reviewer"}]}]}}
+```
+
+Data tepat `user_id`, `user_status`, `version`, `permissions`; setiap permission
+tepat `code`, `roles`, dan setiap sumber tepat numeric `role_id`, string `code`.
+Permission unik berurutan leksikografis, sumber role unik berurutan ID numerik.
+`version` merupakan positive int64 sebagai string desimal presisi penuh; hasil
+kosong menjadi `permissions: []`. Tidak ada pagination/search/projection/sort,
+truncation atau lookup tambahan. Query selain application_code, body termasuk
+malformed JSON, serta Version/Idempotency-Key termasuk nilai malformed/duplikat
+diabaikan; header mutasi yang diwarisi dibuang dari salinan metadata RPC baca.
+Input body/header tidak dapat mengganti application filter atau target.
+
+Backend memiliki exact-method/service-namespace/current-user checks dan snapshot
+konsisten pada masing-masing RPC. Kedua exact method berikut harus diprovision
+untuk configured service caller:
+
+- `/user.v1.UserService/GetMyEffectivePermissions`
+- `/user.v1.UserService/GetUserEffectivePermissions`
+
+Target read juga memerlukan IAM service namespace, independen dari filter bisnis.
+Filter kosong hanya mengembalikan namespace yang diizinkan service; eksplisit
+namespace terlarang tetap ditolak. Allowed unknown/DISABLED application
+menghasilkan view kosong untuk target existing yang terotorisasi. REST tidak
+menguji keberadaan application atau memperluas namespace. Me dan RPC berikutnya
+adalah dua snapshot terpisah; authority backend pada RPC baca tetap berlaku bila
+berubah sesudah Me. In-flight snapshot dapat selesai dengan state konsisten yang
+sudah dimilikinya, tanpa janji cancellation-after-revoke.
+
+View ini **deskriptif**, termasuk retained ACTIVE-role contributions untuk target
+PENDING/SUSPENDED/DEACTIVATED. Backend menyaring assignment/role/application yang
+tidak ACTIVE, revoked business access, soft-deleted mapping dan namespace/application
+mismatch, dengan pengecualian IAM application-access gate sesuai backend. Overlap
+mempertahankan semua sumber yang masih berkontribusi. Hasil tidak mengizinkan
+login, refresh atau protected action, termasuk saat user_status ACTIVE. Perubahan
+role/mapping/application dapat mengubah permissions tanpa mengubah entity version;
+version bukan permission-policy version/cache key dan tidak menghasilkan ETag/304.
+
+Semua outcome memakai `Cache-Control: no-store`, termasuk early CORS/auth failure,
+invalid target/filter, standalone handler dan GET preflight (zero RPC). Supplied
+Origin mengikuti exact allowlist; Origin/CSRF baru tidak diwajibkan. Cookie tidak
+menggantikan bearer dan tidak diterbitkan/dihapus; tidak ada token/session/login
+side effect pada self/target/error. Existing CORS method/header allowlist dan cache
+policy unrelated descendants/ListUsers tetap berlaku.
+
+Nil/wrong-target/invalid-version/state, malformed nested entries, missing sources,
+duplicate/out-of-order permission/source IDs atau explicit-filter namespace mismatch
+menggagalkan seluruh hasil dengan safe 500; tidak ada partial response, perbaikan,
+refetch, retry atau fallback dari Me. Nonempty historical source-role code text
+dipertahankan tanpa validasi write-time. Error downstream mengikuti mapper existing,
+termasuk registered/localized/structured fields, unknown-Reason fallback,
+Retry-After serta 499 cancellation/504 deadline; tidak mengubah failure menjadi
+empty success atau membocorkan private dependency detail/credentials.
+
+### Effective-permission verification
+
+Verifikasi standalone 10 November 2026 menggunakan environment yang sama:
+
+```bash
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go build ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go vet ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test -race ./test/integration/... ./test/features/users/... ./test/client/authservice/... ./test/app/... ./test/features/auth/handler/...
+```
+
+Full suite: 5,250 test / 138 package lulus; build dan vet lulus. Affected race
+suite: 4,378 test / 39 package lulus tanpa laporan race. Controlled SDK HTTP
+scenarios menguji kedua kebijakan authority, precise/empty/inactive view,
+malformed response, same-version policy changes dan single URL decoding.
+Generated-SDK TLS1.3 tests membuktikan exact methods/payload/metadata/credential,
+constructor defaults, earlier deadlines/cancellation/cleanup, localized registered
+errors/structured fields/Retry-After/unknown-Reason fallback dan ended-context
+zero-wire dispatch. Barrier 45 request mencampur self/target blank/explicit reads,
+current denial/dependency/malformed results, role permission replacement/status,
+assignment/access, tiga catalogs dan public login, dengan satu reused connection
+serta pemeriksaan per-request order/count/locale/results/browser effects.
+
+Bukti ini menguji REST orchestration dan wire boundary melalui fake/TLS harness.
+Ia tidak memverifikasi transaksi/SQL resolver/persistence backend aktual, service
+method/namespace provisioning, deployment atau production cardinality. Tidak ada
+Docker/live backend, perubahan dependency/env/sibling atau deployment dijalankan.
+
+## Audit log reads
+
+Query audit mengikuti ListAuditLogs: page/limit omitted atau desimal ASCII nol
+memakai 1/20; page positif maksimal 2147483647 dan limit 100. Leading zeros
+diterima. Setiap key yang didukung hanya boleh satu nilai setelah URL decoding.
+Actor_user_id opsional tetapi jika dikirim wajib 1–2147483647. actor_service,
+action, target_type dan target_id di-TrimSpace, exact case-sensitive, UTF-8 valid
+tanpa control character setelah trim, maksimal 100/100/50/100 Unicode runes.
+Target_id nonempty memerlukan target_type; seluruh filter termasuk kedua actor
+digabung AND, tanpa live actor/target lookup atau wildcard/search inference.
+last_id tetap opaque maksimal 4096 byte, tidak di-trim/decode ulang/diperbaiki;
+backend memiliki method/filter binding. Ganti filter berarti mulai cursor baru.
+
+occurred_from inklusif dan occurred_before eksklusif: [from,before). Keduanya
+opsional RFC3339 dengan Z/offset eksplisit, maksimal 9 digit pecahan dan UTC
+Timestamp range tahun 1–9999. Contoh `2026-11-10T15:00:00.000000001+07:00`
+diteruskan sebagai `2026-11-10T08:00:00.000000001Z` tanpa rounding ke microsecond.
+Tidak ada default rolling window, date-only/day-boundary conversion atau silent
+truncation; before harus lebih besar dari from setelah normalisasi UTC.
+
+### Audit endpoint, authority and provisioning
+
+`GET /api/v1/audit-logs` dan HEAD memakai satu Me untuk verified principal,
+kemudian satu `/audit.v1.AuditService/ListAuditLogs`. Principal unrestricted wajib
+memiliki exact `iam.audit.read=true`; admin role, wildcard, self/actor filter,
+user/catalog/session read atau assignment grant tidak menggantikannya. Grant lain
+tidak diperlukan. Backend tetap memverifikasi current authority dan service IAM.
+Provision service credential existing dengan exact AuditService method dan akses
+namespace IAM yang diwajibkan backend; jangan memakai credential browser.
+Tidak ada dependency/env key, koneksi, local writer/storage, repair/replay/export,
+retry atau endpoint detail/options/search/mutation tambahan.
+
+```bash
+curl --get "$REST_ORC_URL/api/v1/audit-logs" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  --data-urlencode 'actor_service=rest-orc' \
+  --data-urlencode 'target_type=USER' \
+  --data-urlencode 'target_id=23' \
+  --data-urlencode 'occurred_from=2026-11-10T15:00:00.000000001+07:00' \
+  --data-urlencode 'occurred_before=2026-11-11T00:00:00Z' \
+  --data-urlencode 'page=1' --data-urlencode 'limit=20'
+```
+
+`fields`, `sort`, `search`, `search_fields`, `search_mode`, `keyword` ditolak saat
+hadir, termasuk kosong; unknown keys lain diabaikan. Body, Version dan
+Idempotency-Key (termasuk invalid/repeated) diabaikan. Cursor di-URL-encode oleh
+client, lalu decode tepat sekali; contoh `%2525` menjadi `%25`, tidak menjadi `%`.
+HTTP read buffer tetap 4 KiB untuk gabungan encoded request line, query dan
+headers. Batas 4096 decoded byte adalah ceiling validator aplikasi/backend, bukan
+jaminan semua cursor sebesar itu diterima lewat HTTP: percent encoding dapat
+memerlukan tiga kali byte. Request yang melampaui budget transport dapat ditolak
+sebelum middleware/handler dan tidak dijamin mendapat application JSON envelope,
+localized field errors atau no-store header. Cursor tidak dipotong/diperbaiki. Tidak ada kewajiban Origin/CSRF baru. Missing/allowed Origin mengikuti
+CORS existing; denied Origin ditolak sebelum RPC. Cookie-only bukan bearer auth.
+Setelah HTTP decoding berhasil, collection memakai no-store termasuk early
+CORS/auth/query/backend failures dan
+HEAD/preflight; tidak menerbitkan atau menghapus cookie/token.
+
+### Audit response and sparse snapshots
+
+Contoh fixture success HTTP 200:
+
+```json
+{"code":"SS","message":"Audit logs retrieved successfully.","data":{"items":[{"id":"9007199254740993","actor_user_id":17,"actor_service":"rest-orc","action":"USER_STATUS_CHANGED","target_type":"USER","target_id":"23","safe_before":null,"safe_after":{},"reason":null,"request_id":"audit-demo","trace_id":null,"occurred_at":"2026-11-10T08:09:10.123456Z"}],"total":1,"page":1,"limit":20,"total_pages":1,"has_next":false,"has_prev":false,"next_cursor":""}}
+```
+
+Item memiliki tepat dua belas field tersebut. `actor_user_id` dan `actor_service`
+nullable; setidaknya satu ada dan keduanya dipertahankan bila ada. Reason,
+request_id dan trace_id nullable; present-empty tetap `""`. Actor/target/action
+adalah data historis, termasuk actor service/deleted/inactive user; tidak ada
+lookup ke current user/catalog. Historical UTF-8 text dipertahankan dengan rune
+bounds backend; JSON meng-escape control characters tanpa normalisasi write-time.
+`occurred_at` nonzero UTC RFC3339Nano; item `id` positif signed BIGINT disajikan
+sebagai string agar >2^53 tetap presisi. `total` adalah JSON number int64, bukan
+float conversion atau jumlah item halaman.
+
+`safe_before`/`safe_after` null berarti snapshot message tidak ada; present empty
+message menjadi `{}`. Allowlist tepat tiga belas field: `version`, `status`,
+`name`, `description`, `address`, `phone`, `country_code`, `role_ids`,
+`permission_codes`, `application_id`, `session_id`, `reason_code`, `no_op`.
+Contoh populated snapshot (optional present-empty dipertahankan):
+
+```json
+{"version":"9007199254740993","status":"OLD_STATE","name":" Legacy\nName ","description":"","address":"Old\tAddress","phone":"legacy-phone","country_code":"","role_ids":["18446744073709551615","2","2"],"permission_codes":[" legacy code ","legacy code","legacy code"],"application_id":"18446744073709551615","session_id":"abcdefab-abcd-abcd-abcd-abcdefabcdef","reason_code":"OLD_REASON_1","no_op":true}
+```
+
+Version positif int64 memakai string; default zero dihilangkan dan negatif gagal.
+Snapshot role/application IDs mendukung full uint64 string (berbeda dari PG int
+actor); role zero gagal, application zero omitted. Empty arrays, empty nonoptional
+status/session/reason_code dan false no_op omitted; urutan/duplikasi arrays tetap.
+Optional profile strings hanya muncul jika pointer hadir, termasuk `country_code`.
+Protobuf scalar defaults tidak dapat membedakan raw JSON absent dengan explicit
+zero/empty/false: REST tidak mengarang presence. Tidak ada raw JSON/private fields
+atau generated messages di response.
+
+Backend mengurutkan `occurred_at DESC, id DESC`, menghitung full filtered totals,
+dan mengikat cursor ke query; setiap request membaca fresh backend view, bukan
+snapshot pagination lintas request. Metadata halaman valid diteruskan, termasuk
+empty page/nonzero total atau page di luar last page. Nil response/meta/item,
+invalid identity/text/timestamp/snapshot, negative totals, invalid page/limit,
+excess item count, duplicate ID, bad order atau inconsistent cursor/has_next
+menggagalkan seluruh halaman dengan safe 500, tanpa skip/sort/refetch/fallback.
+Registered/localized errors, structured fields, unknown-Reason safe fallback dan
+valid Retry-After mengikuti mapper existing; cancellation 499 dan deadline 504.
+Error selalu memakai safe envelope dengan empty data, bukan partial success.
+
+### Audit verification and evidence limits
+
+Verifikasi lokal 10 November 2026:
+
+```bash
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test ./test/features/audit/... ./test/client/authservice/... ./test/app/... ./test/features/auth/handler/... ./test/integration/...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go build ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go vet ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test -race ./test/integration/... ./test/features/audit/... ./test/client/authservice/... ./test/app/... ./test/features/auth/handler/...
+openspec validate add-audit-log-reads --strict
+```
+
+Focused suite 4,175 test / 36 package, full suite 5,604 test / 152 package,
+build dan vet lulus. Affected race suite 4,175 test / 36 package lulus tanpa
+laporan race. Vet sempat menemukan tiga protobuf copy-lock pada fixture baru;
+fixture diperbaiki memakai proto.Clone sebelum pemeriksaan akhir yang lulus.
+
+Controlled HTTP menguji exact authority, pagination/selectors/time/pointer
+presence, unknown action/empty history, fresh pages/cursor forwarding, sparse
+snapshots dan complete malformed failures. Domain/gateway memeriksa semantic
+cursor ceiling 4096/4097 decoded byte; HTTP memeriksa escaped cursor dalam budget
+dan oversized request-line/header rejection sebelum RPC dengan buffer tetap
+4 KiB. Transport rejection tidak diklaim sebagai application JSON/no-store result.
+Generated SDK TLS1.3 memverifikasi exact method/minimal payload/nanosecond bounds,
+old-constructor defaults, one configured credential/original bearer, parent
+metadata independence, bounded/ended contexts, cleanup dan tanpa retry.
+Controlled HTTP dan TLS menguji registered EN/ID/ZH errors, structured fields,
+unknown-Reason fallback, valid/invalid Retry-After, cursor/storage/finalization/
+quota failures, 499 cancellation dan 504 deadlines dengan safe empty error data.
+Barrier 63 request mencampur audit selector presence/time/cursor, null/{}/populated
+snapshots, historical BIGINT identities dan error/current denial dengan effective
+reads, role status/replacement, assignment/access, catalogs dan public login;
+exact per-request Me/business order/count, satu reused connection, locale/data/
+metadata isolation dan browser effects diperiksa.
+
+Bukti ini terbatas pada orchestration dan generated wire melalui controlled
+SDK/TLS harness. Tidak membuktikan primary read-only transaction/SQL snapshot,
+storage validation/retention/admission/failure-attempt persistence aktual,
+service method/IAM provisioning atau deployment readiness. Me dan ListAuditLogs
+adalah snapshot terpisah, dan pagination bukan frozen export. Tidak ada Docker,
+live backend, dependency/env/sibling/Git mutation, provisioning atau deployment
+selama implementasi. Main specs/archives dan Graphify artifacts dipertahankan;
+sync/archive merupakan langkah terpisah.
+
+## Access evaluation
+
+`GET /api/v1/me/access-evaluation` mengevaluasi satu exact permission verified self.
+Dua query wajib masing-masing tepat satu nilai setelah satu URL decode:
+`application_code` dan `permission_code`. Keduanya TrimSpace Unicode tanpa
+lowercasing; aplikasi 1–50 ASCII byte `[a-z][a-z0-9_]*`, permission 1–150 ASCII byte
+`[a-z][a-z0-9_]*([.][a-z][a-z0-9_]*){2,}` dengan namespace pertama sama aplikasi.
+Resource multi-segmen seperti `iam.user.status.update` valid. Blank bukan all
+namespaces/default IAM; repeated identical/encoded-key duplicates ditolak.
+Independent field errors memakai EN/ID/ZH tanpa echo nilai. Batas berlaku sesudah
+normalisasi, dengan buffer HTTP existing tetap 4 KiB untuk encoded URL/headers.
+Body GET termasuk malformed JSON, query lain dan mutation/conditional-cache
+headers tidak memilih identity/selectors atau precondition; tidak di-decode ulang.
+
+Keputusan valid selalu HTTP 200/code SS/message `Access evaluated successfully.`,
+termasuk `allowed=false`. Empat pasangan yang valid: true/ALLOWED,
+false/PERMISSION_MISSING, false/APPLICATION_INACTIVE dan
+false/APPLICATION_ACCESS_REQUIRED. Reason string stabil tanpa enum prefix/locale.
+Contoh hasil aman:
+
+```json
+{"code":"SS","message":"Access evaluated successfully.","data":{"allowed":false,"reason":"PERMISSION_MISSING","user_id":17,"sid":"abcdefab-abcd-abcd-abcd-abcdefabcdef","user_version":"9007199254740993","evaluated_at":"2026-11-10T08:09:10.123456789Z"}}
+```
+
+Data tepat enam field tersebut; user_id numeric PG INTEGER harus verified self,
+sid UUID lowercase adalah informasi, user_version positive signed BIGINT sebagai
+string dan evaluated_at nonzero UTC RFC3339Nano dari backend. Tidak perlu sama
+dengan versi/waktu Me; versi bukan revisi policy. Nil, unknown/unspecified enum,
+pasangan contradictory, wrong user, versi nol/overflow, sid/timestamp invalid
+menggagalkan seluruh hasil dengan safe 500, tanpa repair/refetch/fallback/partial.
+Me dan EvaluateAccess memakai snapshot terpisah. REST tidak menghitung keputusan
+dari Me.permissions, membaca catalog/effective permissions, menulis audit atau
+menyimpan/replay/cache keputusan. Backend memiliki session/namespace/policy,
+primary snapshot dan failure-attempt audit; result bukan reusable access ticket.
+
+### Evaluation authority, decisions and browser behavior
+
+Satu Me diikuti satu `/authorization.v1.AuthorizationService/EvaluateAccess` pada
+setiap request eligible. Verified unrestricted self tidak memerlukan role admin,
+IAM read/audit/session/management grant atau evaluated permission pada Me map.
+Me hanya menetapkan identity/restriction; backend memeriksa current session,
+exact method dan requested application namespace. Caller business-only tidak
+memerlukan blanket IAM. Provision credential existing untuk Me, EvaluateAccess
+dan setiap namespace yang dimaksud di backend; query/header service claims tidak
+mengubah credential. Actual provisioning/deployment bukan bukti dari fake tests.
+
+```bash
+curl --get "$REST_ORC_URL/api/v1/me/access-evaluation" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  --data-urlencode 'application_code=clm' \
+  --data-urlencode 'permission_code=clm.document.read'
+```
+
+Backend namespace denial adalah error 403. Setelah namespace diizinkan, unknown
+application/permission atau permission missing menghasilkan PERMISSION_MISSING;
+registered DISABLED application menghasilkan APPLICATION_INACTIVE; ACTIVE business
+app tanpa ACTIVE access (absent/REVOKED) menghasilkan APPLICATION_ACCESS_REQUIRED.
+IAM hanya melewati application-access grant gate sesuai backend. Exact permission
+yang melewati seluruh gate menghasilkan ALLOWED. REST meneruskan hasil tanpa
+catalog/role/assignment/access lookup, wildcard atau local-policy inference.
+
+GET dan HEAD memakai authentication satu kali di me group; HEAD tidak berbody.
+Tidak ada endpoint POST/body, selected-user/session, users/me, bulk atau alias
+unversioned. Malformed body GET dan unknown query tidak memilih target/filter;
+Version, Idempotency-Key, If-None-Match dan conditional headers tidak menyebabkan
+precondition, cache/replay atau 304. Repeated identical requests selalu fresh.
+Perubahan role/mapping/app/access dapat mengubah keputusan tanpa user_version
+berubah; resource-owning services tetap memeriksa resource rules dan authority
+near sensitive actions. Result in-flight bukan cross-service commit fence dan
+bukan reusable ticket untuk request lain.
+
+Setelah HTTP decoding berhasil, exact path memakai no-store pada true/false,
+CORS/auth/input/backend errors, standalone dan allowed GET preflight. Preflight
+zero RPC; absent/allowed Origin mengikuti policy existing, denied Origin ditolak.
+Tidak ada mandatory Origin/CSRF baru atau CORS allowlist changes. Cookies tidak
+mengautentikasi, diterbitkan/dihapus atau memicu token/refresh/logout. Buffer tetap
+4 KiB untuk encoded request line/query/headers; input oversized dapat ditolak
+sebelum handler tanpa jaminan application JSON/localized/no-store response.
+
+Error mengikuti shared mapper existing: safe explicit HTTP status, registered
+localized descriptions/structured fields, unknown-Reason fallback, valid
+Retry-After, 499 cancellation dan 504 deadline. Invalid RetryInfo diabaikan tanpa
+mengubah safe envelope dengan empty error data. Kegagalan tidak diubah menjadi
+false success, retry atau private detail. Satu verified TLS1.3+ connection memakai
+satu configured credential dan original bearer/locale/request ID; mutation
+metadata disalin/dihapus tanpa mengubah parent, deadline/cancellation/cleanup
+mengikuti earlier parent/client bounds. Tidak ada env/dependency/transport-limit
+baru, local audit/outbox/idempotency storage, provisioning atau deployment.
+
+### Access-evaluation evidence scope
+
+Controlled SDK HTTP scenarios memeriksa empat keputusan, non-admin/business-only
+local scope, Me-map disagreement, exact/duplicate/encoded query sources, ignored
+GET body/preconditions, same-version fresh changes, malformed complete output,
+route/HEAD/browser boundaries dan oversized-input zero-RPC rejection. Generated
+SDK TLS1.3 harness memeriksa exact method/payload, old-constructor defaults, satu
+configured credential/original bearer/connection, safe locale/request ID,
+independent parent metadata, earlier deadline/cancellation/cleanup dan ended-context
+zero business wire dispatch. Controlled HTTP dan TLS error matrices memeriksa
+registered EN/ID/ZH descriptions, structured fields, unknown-Reason fallback,
+valid/invalid Retry-After, current-session/namespace/dependency/finalization/quota
+errors serta safe empty data pada 499/504 tanpa false-success fallback.
+
+Barrier 84 requests menggabungkan empat evaluation decisions, restricted/error/
+malformed output, distinct self/application/permission/sid/version/time/locale,
+audit/effective reads, role status/replacement, assignment/access/catalogs dan
+public login. Exact per-request Me/business order/count, zero public Me, satu
+reused connection dan data/metadata/browser isolation diperiksa. Ini bukti
+orchestration/wire melalui controlled fixtures, bukan actual service policy
+provisioning, primary SQL snapshot/session/contribution resolver, admission
+counters, independent failure-audit persistence atau deployment readiness.
+
+### Access-evaluation verification
+
+Verifikasi lokal 10 November 2026 menggunakan:
+
+```bash
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test ./test/features/authorization/... ./test/client/authservice/... ./test/app/... ./test/features/auth/handler/... ./test/integration/...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go build ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go vet ./...
+GOWORK=off GOCACHE=/tmp/rest-orc-go-cache rtk go test -race ./test/integration/... ./test/features/authorization/... ./test/client/authservice/... ./test/app/... ./test/features/auth/handler/...
+openspec validate add-access-evaluation --strict
+```
+
+Focused suite 4,386 test / 38 package, full suite 5,888 test / 166 package,
+build dan vet lulus. Affected race suite 4,386 test / 38 package lulus tanpa
+laporan race. Buffer HTTP existing, dependency/env, main specs/archives dan
+Graphify artifacts dipertahankan. Tidak ada Docker/live backend, sibling atau
+Git mutation, provisioning, deployment, spec sync atau archive selama apply.
+Bukti lokal tidak menggantikan live backend/provisioning/readiness yang terpisah.

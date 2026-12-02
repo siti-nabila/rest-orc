@@ -1,0 +1,186 @@
+package test_scenarios
+
+import (
+	"context"
+	"testing"
+
+	applicationv1 "github.com/siti-nabila/api-contracts/pb/application/v1"
+	permissionv1 "github.com/siti-nabila/api-contracts/pb/permission/v1"
+	rolev1 "github.com/siti-nabila/api-contracts/pb/role/v1"
+	userv1 "github.com/siti-nabila/api-contracts/pb/user/v1"
+	"github.com/siti-nabila/rest-orc/internal/client/authservice"
+	"github.com/siti-nabila/rest-orc/internal/client/grpcclient"
+	"github.com/siti-nabila/rest-orc/test/client/authservice/mocks"
+	grpcfixtures "github.com/siti-nabila/rest-orc/test/client/grpcclient/fixtures"
+	"google.golang.org/grpc"
+)
+
+func roleCreationConstructorDefaults(t *testing.T) {
+	calls := 0
+	tr, err := grpcclient.New(grpcfixtures.ValidConfig(), grpc.WithUnaryInterceptor(func(ctx context.Context, method string, request, reply any, _ *grpc.ClientConn, _ grpc.UnaryInvoker, _ ...grpc.CallOption) error {
+		calls++
+		if method != rolev1.RoleService_CreateRole_FullMethodName {
+			t.Fatal(method)
+		}
+		if _, ok := ctx.Deadline(); !ok {
+			t.Fatal("missing bounded context")
+		}
+		if request.(*rolev1.CreateRoleRequest).ApplicationCode != "clm" {
+			t.Fatal(request)
+		}
+		reply.(*rolev1.CreateRoleResponse).Role = &rolev1.RoleSummary{Name: "constructor-default"}
+		return nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := tr.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	for _, tc := range []struct {
+		name       string
+		makeClient func() (*authservice.Client, error)
+	}{
+		{"New", func() (*authservice.Client, error) { return authservice.New(tr) }},
+		{"NewWithService", func() (*authservice.Client, error) { return authservice.NewWithService(tr, failByDefaultService(t)) }},
+		{"NewWithServices", func() (*authservice.Client, error) {
+			return authservice.NewWithServices(tr, failByDefaultService(t), &mocks.ProfileService{})
+		}},
+		{"NewWithPasswordService", func() (*authservice.Client, error) {
+			return authservice.NewWithPasswordService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{})
+		}},
+		{"NewWithSessionService", func() (*authservice.Client, error) {
+			return authservice.NewWithSessionService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{})
+		}},
+		{"NewWithSelfSessionService", func() (*authservice.Client, error) {
+			return authservice.NewWithSelfSessionService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{})
+		}},
+		{"NewWithAdminSessionService", func() (*authservice.Client, error) {
+			return authservice.NewWithAdminSessionService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{})
+		}},
+		{"NewWithUserDetailService", func() (*authservice.Client, error) {
+			return authservice.NewWithUserDetailService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{})
+		}},
+		{"NewWithUserStatusService", func() (*authservice.Client, error) {
+			return authservice.NewWithUserStatusService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{})
+		}},
+		{"NewWithUserProfileService", func() (*authservice.Client, error) {
+			return authservice.NewWithUserProfileService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{}, &mocks.UserProfileService{})
+		}},
+		{"NewWithUserCreationService", func() (*authservice.Client, error) {
+			return authservice.NewWithUserCreationService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{}, &mocks.UserProfileService{}, &mocks.UserCreationService{})
+		}},
+		{"NewWithRoleCatalogService", func() (*authservice.Client, error) {
+			return authservice.NewWithRoleCatalogService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{}, &mocks.UserProfileService{}, &mocks.UserCreationService{}, &mocks.RoleCatalogService{})
+		}},
+		{"NewWithUserRoleManagementService", func() (*authservice.Client, error) {
+			return authservice.NewWithUserRoleManagementService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{}, &mocks.UserProfileService{}, &mocks.UserCreationService{}, &mocks.RoleCatalogService{}, &mocks.UserRoleManagementService{})
+		}},
+		{"NewWithApplicationCatalogService", func() (*authservice.Client, error) {
+			return authservice.NewWithApplicationCatalogService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{}, &mocks.UserProfileService{}, &mocks.UserCreationService{}, &mocks.RoleCatalogService{}, &mocks.UserRoleManagementService{}, &mocks.ApplicationCatalogService{})
+		}},
+		{"NewWithApplicationAccessServices", func() (*authservice.Client, error) {
+			return authservice.NewWithApplicationAccessServices(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{}, &mocks.UserProfileService{}, &mocks.UserCreationService{}, &mocks.RoleCatalogService{}, &mocks.UserRoleManagementService{}, &mocks.ApplicationCatalogService{}, &mocks.ApplicationAccessService{}, &mocks.ApplicationAccessService{})
+		}},
+		{"NewWithPermissionCatalogService", func() (*authservice.Client, error) {
+			return authservice.NewWithPermissionCatalogService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{}, &mocks.UserProfileService{}, &mocks.UserCreationService{}, &mocks.RoleCatalogService{}, &mocks.UserRoleManagementService{}, &mocks.ApplicationCatalogService{}, &mocks.ApplicationAccessService{}, &mocks.ApplicationAccessService{}, &mocks.PermissionCatalogService{})
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, err := tc.makeClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := calls
+			out, err := client.CreateRole(requestContext(), &rolev1.CreateRoleRequest{ApplicationCode: "clm"})
+			if err != nil || out.Role.Name != "constructor-default" || calls != before+1 {
+				t.Fatal(out, err, calls)
+			}
+		})
+	}
+}
+
+func roleCreationPreservesInjectedServices(t *testing.T) {
+	tr, err := grpcclient.New(grpcfixtures.ValidConfig(), grpc.WithUnaryInterceptor(func(context.Context, string, any, any, *grpc.ClientConn, grpc.UnaryInvoker, ...grpc.CallOption) error {
+		t.Error("injected service replaced by generated fallback")
+		return errDependency
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := tr.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	calls := map[string]int{}
+	applications := &mocks.ApplicationCatalogService{List: func(context.Context, *applicationv1.ListApplicationsRequest) (*applicationv1.ListApplicationsResponse, error) {
+		calls["applications"]++
+		return nil, errDependency
+	}}
+	assignments := &mocks.UserRoleManagementService{ListUserRolesFunc: func(context.Context, *userv1.ListUserRolesRequest) (*userv1.ListUserRolesResponse, error) {
+		calls["assignments"]++
+		return nil, errDependency
+	}}
+	access := &mocks.ApplicationAccessService{
+		Read: func(context.Context, *userv1.ListUserApplicationAccessRequest) (*userv1.ListUserApplicationAccessResponse, error) {
+			calls["access read"]++
+			return nil, errDependency
+		},
+		Grant: func(context.Context, *applicationv1.GrantApplicationAccessRequest) (*applicationv1.GrantApplicationAccessResponse, error) {
+			calls["access grant"]++
+			return nil, errDependency
+		},
+		Revoke: func(context.Context, *applicationv1.RevokeApplicationAccessRequest) (*applicationv1.RevokeApplicationAccessResponse, error) {
+			calls["access revoke"]++
+			return nil, errDependency
+		},
+	}
+	permissions := &mocks.PermissionCatalogService{List: func(context.Context, *permissionv1.ListPermissionsRequest) (*permissionv1.ListPermissionsResponse, error) {
+		calls["permissions"]++
+		return nil, errDependency
+	}}
+	roles := &mocks.RoleCatalogService{List: func(context.Context, *rolev1.ListRolesRequest) (*rolev1.ListRolesResponse, error) {
+		calls["roles"]++
+		return nil, errDependency
+	}}
+	creator := &mocks.RoleCreationService{Create: func(context.Context, *rolev1.CreateRoleRequest) (*rolev1.CreateRoleResponse, error) {
+		calls["creation"]++
+		return nil, errDependency
+	}}
+	c, err := authservice.NewWithRoleCreationService(tr, failByDefaultService(t), &mocks.ProfileService{}, &mocks.PasswordService{}, &mocks.SessionService{}, &mocks.SelfSessionService{}, &mocks.AdminSessionService{}, &mocks.UserDetailService{}, &mocks.UserStatusService{}, &mocks.UserProfileService{}, &mocks.UserCreationService{}, roles, assignments, applications, access, access, permissions, creator)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, call := range map[string]func() error{
+		"roles":    func() error { _, err := c.ListRoles(requestContext(), &rolev1.ListRolesRequest{}); return err },
+		"creation": func() error { _, err := c.CreateRole(requestContext(), &rolev1.CreateRoleRequest{}); return err },
+		"applications": func() error {
+			_, e := c.ListApplications(requestContext(), &applicationv1.ListApplicationsRequest{})
+			return e
+		},
+		"assignments": func() error { _, e := c.ListUserRoles(requestContext(), &userv1.ListUserRolesRequest{}); return e },
+		"access read": func() error {
+			_, e := c.ListUserApplicationAccess(requestContext(), &userv1.ListUserApplicationAccessRequest{})
+			return e
+		},
+		"access grant": func() error {
+			_, e := c.GrantApplicationAccess(requestContext(), &applicationv1.GrantApplicationAccessRequest{})
+			return e
+		},
+		"access revoke": func() error {
+			_, e := c.RevokeApplicationAccess(requestContext(), &applicationv1.RevokeApplicationAccessRequest{})
+			return e
+		},
+		"permissions": func() error {
+			_, e := c.ListPermissions(requestContext(), &permissionv1.ListPermissionsRequest{})
+			return e
+		},
+	} {
+		if err := call(); err != errDependency || calls[name] != 1 {
+			t.Fatal(name, err, calls)
+		}
+	}
+}

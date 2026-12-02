@@ -28,22 +28,30 @@ type Service interface {
 }
 
 type Client struct {
-	transport                    *grpcclient.Client
-	service                      Service
-	profileService               ProfileService
-	passwordService              PasswordService
-	sessionService               SessionService
-	selfSessionService           SelfSessionService
-	adminSessionService          AdminSessionService
-	userDetailService            UserDetailService
-	userStatusService            UserStatusService
-	userProfileService           UserProfileService
-	userCreationService          UserCreationService
-	roleCatalogService           RoleCatalogService
-	userRoleManagementService    UserRoleManagementService
-	applicationCatalogService    ApplicationCatalogService
-	userApplicationAccessService UserApplicationAccessService
-	applicationAccessService     ApplicationAccessService
+	accessEvaluationService          AccessEvaluationService
+	auditLogService                  AuditLogService
+	effectivePermissionsService      EffectivePermissionsService
+	transport                        *grpcclient.Client
+	service                          Service
+	profileService                   ProfileService
+	passwordService                  PasswordService
+	sessionService                   SessionService
+	selfSessionService               SelfSessionService
+	adminSessionService              AdminSessionService
+	userDetailService                UserDetailService
+	userStatusService                UserStatusService
+	userProfileService               UserProfileService
+	userCreationService              UserCreationService
+	roleCatalogService               RoleCatalogService
+	userRoleManagementService        UserRoleManagementService
+	applicationCatalogService        ApplicationCatalogService
+	userApplicationAccessService     UserApplicationAccessService
+	applicationAccessService         ApplicationAccessService
+	permissionCatalogService         PermissionCatalogService
+	roleCreationService              RoleCreationService
+	roleUpdateService                RoleUpdateService
+	roleStatusService                RoleStatusService
+	rolePermissionReplacementService RolePermissionReplacementService
 }
 
 func New(transport *grpcclient.Client) (*Client, error) {

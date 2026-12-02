@@ -262,3 +262,61 @@ func (c *Client) ListUserApplicationAccess(ctx context.Context, r *userv1.ListUs
 	}
 	return out, nil
 }
+
+// EffectivePermissionsService isolates the two descriptive UserService reads.
+// Existing auth, assignment and catalog consumers keep their narrower interfaces.
+type EffectivePermissionsService interface {
+	GetMyEffectivePermissions(context.Context, *userv1.GetMyEffectivePermissionsRequest, ...grpc.CallOption) (*userv1.GetEffectivePermissionsResponse, error)
+	GetUserEffectivePermissions(context.Context, *userv1.GetUserEffectivePermissionsRequest, ...grpc.CallOption) (*userv1.GetEffectivePermissionsResponse, error)
+}
+
+// NewWithEffectivePermissionsService preserves all earlier injections and guards.
+func NewWithEffectivePermissionsService(transport *grpcclient.Client, service Service, profile ProfileService, password PasswordService, session SessionService, self SelfSessionService, admin AdminSessionService, detail UserDetailService, status UserStatusService, userProfile UserProfileService, creation UserCreationService, roles RoleCatalogService, assignments UserRoleManagementService, applications ApplicationCatalogService, reads UserApplicationAccessService, commands ApplicationAccessService, permissions PermissionCatalogService, roleCreation RoleCreationService, roleUpdate RoleUpdateService, roleStatus RoleStatusService, rolePermissionReplacement RolePermissionReplacementService, effective EffectivePermissionsService) (*Client, error) {
+	c, err := NewWithRolePermissionReplacementService(transport, service, profile, password, session, self, admin, detail, status, userProfile, creation, roles, assignments, applications, reads, commands, permissions, roleCreation, roleUpdate, roleStatus, rolePermissionReplacement)
+	if err != nil {
+		return nil, err
+	}
+	if effective == nil {
+		return nil, dictionary.ErrEffectivePermissionsServiceRequired
+	}
+	c.effectivePermissionsService = effective
+	return c, nil
+}
+
+func (c *Client) GetMyEffectivePermissions(ctx context.Context, request *userv1.GetMyEffectivePermissionsRequest) (*userv1.GetEffectivePermissionsResponse, error) {
+	if ctx == nil {
+		return nil, dictionary.ErrGRPCAuthRequestContextRequired
+	}
+	if request == nil {
+		return nil, dictionary.ErrGetMyEffectivePermissionsRequestRequired
+	}
+	child, cancel := c.transport.RequestContext(ctx)
+	defer cancel()
+	out, err := c.effectivePermissionsService.GetMyEffectivePermissions(child, request)
+	if err != nil {
+		return nil, err
+	}
+	if out == nil {
+		return nil, dictionary.ErrEffectivePermissionsResponseRequired
+	}
+	return out, nil
+}
+
+func (c *Client) GetUserEffectivePermissions(ctx context.Context, request *userv1.GetUserEffectivePermissionsRequest) (*userv1.GetEffectivePermissionsResponse, error) {
+	if ctx == nil {
+		return nil, dictionary.ErrGRPCAuthRequestContextRequired
+	}
+	if request == nil {
+		return nil, dictionary.ErrGetUserEffectivePermissionsRequestRequired
+	}
+	child, cancel := c.transport.RequestContext(ctx)
+	defer cancel()
+	out, err := c.effectivePermissionsService.GetUserEffectivePermissions(child, request)
+	if err != nil {
+		return nil, err
+	}
+	if out == nil {
+		return nil, dictionary.ErrEffectivePermissionsResponseRequired
+	}
+	return out, nil
+}

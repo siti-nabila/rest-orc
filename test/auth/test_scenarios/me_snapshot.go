@@ -42,20 +42,17 @@ func fullMeSnapshot(t *testing.T) {
 	user.Permissions["clm.document.read"] = false
 	user.CreatedAt.Seconds++
 	assertPrincipal(t, ctx, want)
-	if want.HasRole(requestauth.RoleAdmin.Int32()) || !want.HasRole(3) {
-		t.Fatal("legacy role membership changed")
-	}
 }
 
 func restrictedMeSnapshot(t *testing.T) {
 	user := fixtures.MeUserData()
 	user.MustChangePassword = true
-	user.RoleCodes = []int32{requestauth.RoleAdmin.Int32()}
+	user.RoleCodes = []int32{2}
 	principal, ok := requestauth.PrincipalFromContext(authenticateMe(t, user))
 	if !ok || !principal.MustChangePassword || principal.ID != 17 || principal.Version != user.Version || principal.CreatedAt == nil {
 		t.Fatalf("restricted profile lost: %#v", principal)
 	}
-	if len(principal.RoleCodes)+len(principal.RoleNames)+len(principal.Roles)+len(principal.ApplicationAccess)+len(principal.Permissions) != 0 || principal.HasRole(2) {
+	if len(principal.RoleCodes)+len(principal.RoleNames)+len(principal.Roles)+len(principal.ApplicationAccess)+len(principal.Permissions) != 0 {
 		t.Fatalf("restricted privileges survived: %#v", principal)
 	}
 }

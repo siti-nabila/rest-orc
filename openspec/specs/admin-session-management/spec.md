@@ -171,12 +171,12 @@ All three target-session routes SHALL emit Cache-Control no-store on success, lo
 
 ### Requirement: Coexist with legacy users and self-session authorization
 
-New target-session routes SHALL belong to the users feature and SHALL authenticate exactly once without inheriting the legacy role-admin gate. Existing ListUsers SHALL retain its current role-admin gate and response contract. Existing public Register/Login SHALL remain public, and self-session /me URLs, permission eligibility, header requirements and cleanup behavior SHALL remain unchanged. Target-session routes SHALL NOT be registered as aliases of self-session or unversioned endpoints; a literal me target SHALL be invalid user_id rather than selecting self authority. Route composition SHALL not add authentication/permission middleware effects to unrelated routes.
+New target-session routes SHALL belong to the users feature and SHALL authenticate exactly once without using the Users collection permission. Existing ListUsers SHALL follow `iam-users-list-authorization` and retain its response contract. Existing public Register/Login SHALL remain public, and self-session /me URLs, permission eligibility, header requirements and cleanup behavior SHALL remain unchanged. Target-session routes SHALL NOT be registered as aliases of self-session or unversioned endpoints; a literal me target SHALL be invalid user_id rather than selecting self authority. Route composition SHALL not add authentication/permission middleware effects to unrelated routes.
 
 #### Scenario: Route policies remain distinct
 
 - **WHEN** a non-admin with iam.session.read requests target sessions, the same caller requests ListUsers, or public Register/Login is called without bearer
-- **THEN** target-session exact permission is honored, ListUsers keeps its legacy role requirement, and public auth is not intercepted by protected middleware
+- **THEN** target-session exact permission is honored, ListUsers applies its own collection permission, and public auth is not intercepted by protected middleware
 
 #### Scenario: Self-session still uses its own policy
 

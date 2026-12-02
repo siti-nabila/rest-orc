@@ -32,3 +32,7 @@ func TestUserRoles(t *testing.T) { testutils.RunScenarios(t, test_scenarios.User
 func TestUserApplicationAccess(t *testing.T) {
 	testutils.RunScenarios(t, test_scenarios.UserApplicationAccessScenarios())
 }
+
+func TestEffectivePermissions(t *testing.T) {
+	testutils.RunScenarios(t, test_scenarios.EffectivePermissionsScenarios())
+}
