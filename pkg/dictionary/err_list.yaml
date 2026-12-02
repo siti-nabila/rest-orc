@@ -460,3 +460,172 @@ errors:
     code: GRPC054
     en: "RevokeApplicationAccessResponse must not be nil"
     id: "RevokeApplicationAccessResponse tidak boleh nil"
+
+  permission_catalog_service_required:
+    code: GRPC055
+    en: "permission catalog service must not be nil"
+    id: "service katalog permission tidak boleh nil"
+
+  list_permissions_request_required:
+    code: GRPC056
+    en: "ListPermissions request must not be nil"
+    id: "request ListPermissions tidak boleh nil"
+
+  list_permissions_response_required:
+    code: GRPC057
+    en: "ListPermissions response must not be nil"
+    id: "response ListPermissions tidak boleh nil"
+
+  permissions_usecase_gateway_required:
+    code: PEC001
+    en: "create permission usecase: gateway must not be nil"
+    id: "membuat usecase permission: gateway tidak boleh nil"
+
+  permissions_gateway_client_required:
+    code: PEC002
+    en: "create permission gateway: client must not be nil"
+    id: "membuat gateway permission: client tidak boleh nil"
+
+  permissions_gateway_context_required:
+    code: PEC003
+    en: "execute permission gateway: context must not be nil"
+    id: "menjalankan gateway permission: context tidak boleh nil"
+
+  permissions_handler_usecase_required:
+    code: PEC004
+    en: "create permission handler: usecase must not be nil"
+    id: "membuat handler permission: usecase tidak boleh nil"
+
+  permissions_handler_writer_required:
+    code: PEC005
+    en: "create permission handler: writer must not be nil"
+    id: "membuat handler permission: writer tidak boleh nil"
+
+  role_creation_service_required:
+    code: GRPC058
+    en: "role creation service must not be nil"
+    id: "service pembuatan role tidak boleh nil"
+  create_role_request_required:
+    code: GRPC059
+    en: "CreateRole request must not be nil"
+    id: "request CreateRole tidak boleh nil"
+  create_role_response_required:
+    code: GRPC060
+    en: "CreateRole response must not be nil"
+    id: "response CreateRole tidak boleh nil"
+  role_update_service_required:
+    code: GRPC061
+    en: "role update service must not be nil"
+    id: "service perubahan role tidak boleh nil"
+  update_role_request_required:
+    code: GRPC062
+    en: "UpdateRole request must not be nil"
+    id: "request UpdateRole tidak boleh nil"
+  update_role_response_required:
+    code: GRPC063
+    en: "UpdateRole response must not be nil"
+    id: "response UpdateRole tidak boleh nil"
+  role_status_service_required:
+    code: GRPC064
+    en: "role status service must not be nil"
+    id: "service status role tidak boleh nil"
+  change_role_status_request_required:
+    code: GRPC065
+    en: "ChangeRoleStatus request must not be nil"
+    id: "request ChangeRoleStatus tidak boleh nil"
+  change_role_status_response_required:
+    code: GRPC066
+    en: "ChangeRoleStatus response must not be nil"
+    id: "response ChangeRoleStatus tidak boleh nil"
+  role_permission_replacement_service_required:
+    code: GRPC067
+    en: "role permission replacement service is required"
+    id: "service penggantian permission role wajib tersedia"
+  replace_role_permissions_request_required:
+    code: GRPC068
+    en: "ReplaceRolePermissions request must not be nil"
+    id: "request ReplaceRolePermissions tidak boleh nil"
+  replace_role_permissions_response_required:
+    code: GRPC069
+    en: "ReplaceRolePermissions response must not be nil"
+    id: "response ReplaceRolePermissions tidak boleh nil"
+  effective_permissions_service_required:
+    code: GRPC070
+    en: "effective permission service must not be nil"
+    id: "service permission efektif tidak boleh nil"
+  get_my_effective_permissions_request_required:
+    code: GRPC071
+    en: "GetMyEffectivePermissions request must not be nil"
+    id: "request GetMyEffectivePermissions tidak boleh nil"
+  get_user_effective_permissions_request_required:
+    code: GRPC072
+    en: "GetUserEffectivePermissions request must not be nil"
+    id: "request GetUserEffectivePermissions tidak boleh nil"
+  effective_permissions_response_required:
+    code: GRPC073
+    en: "effective permissions response must not be nil"
+    id: "response permission efektif tidak boleh nil"
+  audit_usecase_gateway_required:
+    code: AUD001
+    en: "audit usecase gateway must not be nil"
+    id: "gateway usecase audit tidak boleh nil"
+  audit_log_service_required:
+    code: GRPC074
+    en: "audit log service must not be nil"
+    id: "service audit log tidak boleh nil"
+  list_audit_logs_request_required:
+    code: GRPC075
+    en: "ListAuditLogs request must not be nil"
+    id: "request ListAuditLogs tidak boleh nil"
+  list_audit_logs_response_required:
+    code: GRPC076
+    en: "ListAuditLogs response must not be nil"
+    id: "response ListAuditLogs tidak boleh nil"
+  audit_gateway_client_required:
+    code: AUD002
+    en: "audit gateway client must not be nil"
+    id: "client gateway audit tidak boleh nil"
+  audit_gateway_context_required:
+    code: AUD003
+    en: "audit gateway context must not be nil"
+    id: "context gateway audit tidak boleh nil"
+  audit_handler_usecase_required:
+    code: AUD004
+    en: "audit handler usecase must not be nil"
+    id: "usecase handler audit tidak boleh nil"
+  audit_handler_writer_required:
+    code: AUD005
+    en: "audit handler writer must not be nil"
+    id: "writer handler audit tidak boleh nil"
+  authorization_usecase_gateway_required:
+    code: AZ001
+    en: "authorization usecase gateway must not be nil"
+    id: "gateway usecase authorization tidak boleh nil"
+  access_evaluation_service_required:
+    code: GRPC077
+    en: "access evaluation service must not be nil"
+    id: "service evaluasi akses tidak boleh nil"
+  evaluate_access_request_required:
+    code: GRPC078
+    en: "EvaluateAccess request must not be nil"
+    id: "request EvaluateAccess tidak boleh nil"
+  evaluate_access_response_required:
+    code: GRPC079
+    en: "EvaluateAccess response must not be nil"
+    id: "response EvaluateAccess tidak boleh nil"
+  authorization_gateway_client_required:
+    code: AZ002
+    en: "authorization gateway client must not be nil"
+    id: "client gateway authorization tidak boleh nil"
+  authorization_gateway_context_required:
+    code: AZ003
+    en: "authorization gateway context must not be nil"
+    id: "context gateway authorization tidak boleh nil"
+  authorization_handler_usecase_required:
+    code: AZ004
+    en: "authorization handler usecase must not be nil"
+    id: "usecase handler authorization tidak boleh nil"
+  authorization_handler_writer_required:
+    code: AZ005
+    en: "authorization handler writer must not be nil"
+    id: "writer handler authorization tidak boleh nil"

@@ -6,11 +6,12 @@ const SuccessBody = `{"code":"SS","message":"Users retrieved successfully.","dat
 
 func MeResponse() *userv1.UserData {
 	return &userv1.UserData{
-		Id:        17,
-		Email:     "admin@example.com",
-		Fullname:  "Admin User",
-		RoleCodes: []int32{2},
-		RoleNames: []string{"admin"},
+		Id:          17,
+		Email:       "admin@example.com",
+		Fullname:    "Admin User",
+		RoleCodes:   []int32{2},
+		RoleNames:   []string{"admin"},
+		Permissions: map[string]bool{"iam.user.read": true},
 	}
 }
 

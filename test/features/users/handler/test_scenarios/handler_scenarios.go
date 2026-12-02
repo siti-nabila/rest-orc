@@ -10,6 +10,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/siti-nabila/api-contracts/pkg/dictionary/common"
+	requestauth "github.com/siti-nabila/rest-orc/internal/auth"
 	"github.com/siti-nabila/rest-orc/internal/features/users/domain"
 	usershandler "github.com/siti-nabila/rest-orc/internal/features/users/handler"
 	"github.com/siti-nabila/rest-orc/internal/response"
@@ -102,7 +103,7 @@ func listMapsQueryAndResponse(t *testing.T) {
 		ctx.SetContext(context.WithValue(ctx.Context(), requestIDKey, "request-17"))
 		return ctx.Next()
 	})
-	handler.RegisterAdminRoutes(app.Group(usershandler.Route))
+	handler.RegisterListRoutes(app, authenticateListReader)
 	request := httptest.NewRequest(
 		http.MethodGet,
 		usershandler.Route+"?page=2&limit=20&last_id=cursor-20"+
@@ -142,7 +143,7 @@ func listLeavesOmittedQueryAtZero(t *testing.T) {
 	}
 	app, writer := testutils.NewHTTPApp()
 	handler := newHandler(t, usecase, writer)
-	handler.RegisterAdminRoutes(app.Group(usershandler.Route))
+	handler.RegisterListRoutes(app, authenticateListReader)
 
 	// Act
 	response, err := app.Test(httptest.NewRequest(http.MethodGet, usershandler.Route, nil))
@@ -190,7 +191,7 @@ func listMapsUseCaseError(t *testing.T) {
 	}
 	app, writer := testutils.NewHTTPApp()
 	handler := newHandler(t, usecase, writer)
-	handler.RegisterAdminRoutes(app.Group(usershandler.Route))
+	handler.RegisterListRoutes(app, authenticateListReader)
 
 	// Act
 	response, err := app.Test(httptest.NewRequest(http.MethodGet, usershandler.Route, nil))
@@ -229,7 +230,7 @@ func assertInvalidQuery(t *testing.T, query string, expectedStatus int) {
 	}
 	app, writer := testutils.NewHTTPApp()
 	handler := newHandler(t, usecase, writer)
-	handler.RegisterAdminRoutes(app.Group(usershandler.Route))
+	handler.RegisterListRoutes(app, authenticateListReader)
 	response, err := app.Test(httptest.NewRequest(
 		http.MethodGet,
 		usershandler.Route+query,
@@ -242,6 +243,13 @@ func assertInvalidQuery(t *testing.T, query string, expectedStatus int) {
 	if usecase.Calls != 0 {
 		t.Errorf("Execute calls = %d, want 0", usecase.Calls)
 	}
+}
+
+func authenticateListReader(ctx fiber.Ctx) error {
+	ctx.SetContext(requestauth.WithPrincipal(ctx.Context(), requestauth.Principal{
+		ID: 17, Permissions: map[string]bool{domain.UserReadPermission: true},
+	}))
+	return ctx.Next()
 }
 
 func newHandler(t *testing.T, usecase usershandler.ListUseCase, writer *response.Writer) *usershandler.Handler {

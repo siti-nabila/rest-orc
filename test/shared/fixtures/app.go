@@ -10,9 +10,18 @@ import (
 	applicationsgateway "github.com/siti-nabila/rest-orc/internal/features/applications/gateway/authservice"
 	applicationshandler "github.com/siti-nabila/rest-orc/internal/features/applications/handler"
 	applicationsusecase "github.com/siti-nabila/rest-orc/internal/features/applications/usecase"
+	auditgateway "github.com/siti-nabila/rest-orc/internal/features/audit/gateway/authservice"
+	audithandler "github.com/siti-nabila/rest-orc/internal/features/audit/handler"
+	auditusecase "github.com/siti-nabila/rest-orc/internal/features/audit/usecase"
 	authgateway "github.com/siti-nabila/rest-orc/internal/features/auth/gateway/authservice"
 	authhandler "github.com/siti-nabila/rest-orc/internal/features/auth/handler"
 	authusecase "github.com/siti-nabila/rest-orc/internal/features/auth/usecase"
+	authorizationgateway "github.com/siti-nabila/rest-orc/internal/features/authorization/gateway/authservice"
+	authorizationhandler "github.com/siti-nabila/rest-orc/internal/features/authorization/handler"
+	authorizationusecase "github.com/siti-nabila/rest-orc/internal/features/authorization/usecase"
+	permissionsgateway "github.com/siti-nabila/rest-orc/internal/features/permissions/gateway/authservice"
+	permissionshandler "github.com/siti-nabila/rest-orc/internal/features/permissions/handler"
+	permissionsusecase "github.com/siti-nabila/rest-orc/internal/features/permissions/usecase"
 	rolesgateway "github.com/siti-nabila/rest-orc/internal/features/roles/gateway/authservice"
 	roleshandler "github.com/siti-nabila/rest-orc/internal/features/roles/handler"
 	rolesusecase "github.com/siti-nabila/rest-orc/internal/features/roles/usecase"
@@ -20,7 +29,6 @@ import (
 	usershandler "github.com/siti-nabila/rest-orc/internal/features/users/handler"
 	usersusecase "github.com/siti-nabila/rest-orc/internal/features/users/usecase"
 	authmiddleware "github.com/siti-nabila/rest-orc/internal/middleware/auth"
-	"github.com/siti-nabila/rest-orc/internal/middleware/authorization"
 	"github.com/siti-nabila/rest-orc/internal/middleware/browsercors"
 	localemiddleware "github.com/siti-nabila/rest-orc/internal/middleware/locale"
 	"github.com/siti-nabila/rest-orc/test/shared/testutils"
@@ -130,6 +138,38 @@ func NewApp(t *testing.T, authClient *authservice.Client, before ...fiber.Handle
 	}
 	myHandler.RegisterRoutes(meRoutes)
 	handler.RegisterAuthenticatedRoutes(meRoutes)
+	effectiveGateway, err := usersgateway.NewEffectivePermissions(authClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	effectiveSelf, err := usersusecase.NewGetMyEffectivePermissions(effectiveGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	effectiveTarget, err := usersusecase.NewGetUserEffectivePermissions(effectiveGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	effectiveHandler, err := usershandler.NewEffectivePermissions(effectiveSelf, effectiveTarget, writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evaluationGateway, err := authorizationgateway.New(authClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evaluate, err := authorizationusecase.NewEvaluate(evaluationGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evaluationHandler, err := authorizationhandler.New(evaluate, writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evaluationHandler.RegisterRoutes(meRoutes)
+	effectiveHandler.RegisterSelfRoutes(meRoutes)
+	effectiveHandler.RegisterTargetRoutes(v1, authentication.Handle)
+
 	adminGateway, err := usersgateway.NewAdminSessions(authClient)
 	if err != nil {
 		t.Fatal(err)
@@ -246,12 +286,7 @@ func NewApp(t *testing.T, authClient *authservice.Client, before ...fiber.Handle
 		t.Fatal(err)
 	}
 	userApplicationAccessHandler.RegisterRoutes(v1, authentication.Handle)
-	admin := v1.Group(
-		usershandler.Route,
-		authentication.Handle,
-		authorization.RequireRole(requestauth.RoleAdmin),
-	)
-	handler.RegisterAdminRoutes(admin)
+	handler.RegisterListRoutes(v1, authentication.Handle)
 	roleGateway, err := rolesgateway.New(authClient)
 	if err != nil {
 		t.Fatal(err)
@@ -269,6 +304,58 @@ func NewApp(t *testing.T, authClient *authservice.Client, before ...fiber.Handle
 		t.Fatal(err)
 	}
 	roleHandler.RegisterRoutes(v1, authentication.Handle)
+	creationRoleGateway, err := rolesgateway.NewRoleCreation(authClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	createRole, err := rolesusecase.NewCreateRole(creationRoleGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roleCreationHandler, err := roleshandler.NewRoleCreation(createRole, writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roleCreationHandler.RegisterRoutes(v1, authentication.Handle)
+	updateRoleGateway, err := rolesgateway.NewRoleUpdate(authClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updateRole, err := rolesusecase.NewUpdateRole(updateRoleGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roleUpdateHandler, err := roleshandler.NewRoleUpdate(updateRole, writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roleUpdateHandler.RegisterRoutes(v1, authentication.Handle)
+	statusRoleGateway, err := rolesgateway.NewRoleStatus(authClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changeRoleStatus, err := rolesusecase.NewChangeRoleStatus(statusRoleGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roleStatusHandler, err := roleshandler.NewRoleStatus(changeRoleStatus, writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roleStatusHandler.RegisterRoutes(v1, authentication.Handle)
+	replacementGateway, err := rolesgateway.NewRolePermissionReplacement(authClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacement, err := rolesusecase.NewReplaceRolePermissions(replacementGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacementHandler, err := roleshandler.NewRolePermissionReplacement(replacement, writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacementHandler.RegisterRoutes(v1, authentication.Handle)
 	applicationGateway, err := applicationsgateway.New(authClient)
 	if err != nil {
 		t.Fatal(err)
@@ -282,6 +369,32 @@ func NewApp(t *testing.T, authClient *authservice.Client, before ...fiber.Handle
 		t.Fatal(err)
 	}
 	applicationHandler.RegisterRoutes(v1, authentication.Handle)
+	permissionGateway, err := permissionsgateway.New(authClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permissionList, err := permissionsusecase.NewList(permissionGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permissionHandler, err := permissionshandler.New(permissionList, writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permissionHandler.RegisterRoutes(v1, authentication.Handle)
+	auditGateway, err := auditgateway.New(authClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	auditList, err := auditusecase.NewList(auditGateway)
+	if err != nil {
+		t.Fatal(err)
+	}
+	auditHandler, err := audithandler.New(auditList, writer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	auditHandler.RegisterRoutes(v1, authentication.Handle)
 	return app
 }
 

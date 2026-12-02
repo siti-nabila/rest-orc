@@ -188,7 +188,7 @@ Existing error status/public code/localized safe fields/unknown-Reason fallback/
 
 ### Requirement: Preserve existing routes and independent follow-up permissions
 
-Only versioned POST users collection SHALL be added. Public Register/Login SHALL retain existing URLs, input/credential rules, zero-Me behavior, status/envelopes and browser effects. GET ListUsers SHALL retain its role gate, validation, envelope/cache behavior including GET preflight; all self/target profile, detail/status, password and session contracts SHALL remain unchanged. No unversioned or admin-create alias SHALL be registered. Create grant SHALL NOT imply read/update/status/session grants. Follow-up detail/profile/activation SHALL be caller-controlled separately authorized requests; creation SHALL not activate or promise current state/version for a later mutation.
+Only versioned POST users collection SHALL be added. Public Register/Login SHALL retain existing URLs, input/credential rules, zero-Me behavior, status/envelopes and browser effects. GET ListUsers SHALL follow `iam-users-list-authorization` and retain validation and envelope/cache behavior including GET preflight; all self/target profile, detail/status, password and session contracts SHALL remain unchanged. No unversioned or admin-create alias SHALL be registered. Create grant SHALL NOT imply read/update/status/session grants. Follow-up detail/profile/activation SHALL be caller-controlled separately authorized requests; creation SHALL not activate or promise current state/version for a later mutation.
 
 #### Scenario: Separate creation and follow-up operations
 

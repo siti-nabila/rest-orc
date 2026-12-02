@@ -212,8 +212,8 @@ func statusHTTPOutcomes(t *testing.T) {
 				}
 			case "POST alias":
 				req.Method = "POST"
-				want = 403
-				expected = []string{"Me"}
+				want = http.StatusMethodNotAllowed
+				expected = nil
 			case "unversioned alias":
 				req.URL.Path = "/users/23/status"
 				want = 404

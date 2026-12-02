@@ -3,6 +3,7 @@ package grpcclient
 import (
 	"context"
 	"crypto/tls"
+	"strings"
 	"time"
 
 	"github.com/siti-nabila/rest-orc/internal/client/tlsconfig"
@@ -12,6 +13,7 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/keepalive"
+	"google.golang.org/grpc/metadata"
 )
 
 type Client struct {
@@ -66,6 +68,18 @@ func (c *Client) Connection() grpc.ClientConnInterface {
 }
 
 func (c *Client) RequestContext(parent context.Context) (context.Context, context.CancelFunc) {
+	if outgoing, ok := metadata.FromOutgoingContext(parent); ok {
+		// HTTP header strings may alias reusable request buffers, while HPACK
+		// retains them on the connection even after the RPC has completed.
+		owned := make(metadata.MD, len(outgoing))
+		for key, values := range outgoing {
+			for i, value := range values {
+				values[i] = strings.Clone(value)
+			}
+			owned[strings.Clone(key)] = values
+		}
+		parent = metadata.NewOutgoingContext(parent, owned)
+	}
 	return context.WithTimeout(parent, c.requestTimeout)
 }
 

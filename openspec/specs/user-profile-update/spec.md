@@ -164,7 +164,7 @@ All outcomes for the profile path SHALL emit Cache-Control no-store, including l
 
 ### Requirement: Keep detail permissions and existing routes independent
 
-Callers SHALL be able to obtain target Version through separately authorized user detail, then submit a distinct profile PATCH with iam.user.update; neither read nor update grant SHALL imply the other. Mutation SHALL NOT read detail internally or promise an earlier version remains current. Existing self-profile, detail/status, public Register/Login, Me/password, ListUsers role gate and all session contracts SHALL remain unchanged. Only the versioned profile PATCH SHALL be introduced; literal me SHALL remain an invalid numeric target, with no PATCH `/users/{user_id}`, POST or unversioned alias.
+Callers SHALL be able to obtain target Version through separately authorized user detail, then submit a distinct profile PATCH with iam.user.update; neither read nor update grant SHALL imply the other. Mutation SHALL NOT read detail internally or promise an earlier version remains current. Existing self-profile, detail/status, public Register/Login, Me/password, ListUsers query and response and all session contracts SHALL remain unchanged. Only the versioned profile PATCH SHALL be introduced; literal me SHALL remain an invalid numeric target, with no PATCH `/users/{user_id}`, POST or unversioned alias.
 
 #### Scenario: Separate detail and update permissions
 

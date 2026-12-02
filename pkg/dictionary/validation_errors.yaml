@@ -1,4 +1,10 @@
 errors:
+  method_not_allowed:
+    code: MNA
+    http_status: "405"
+    en: HTTP method is not allowed for this endpoint.
+    id: Metode HTTP tidak diizinkan untuk endpoint ini.
+    zh: 此端点不允许使用该 HTTP 方法。
   unsupported_access_control:
     en: this user application access control is not supported
     id: kontrol akses aplikasi user ini tidak didukung
@@ -131,3 +137,99 @@ errors:
     en: this application catalog control is not supported
     id: kontrol katalog aplikasi ini tidak didukung
     zh: 不支持此应用目录参数
+  invalid_permission_pagination:
+    en: must be a positive decimal within the page or limit range
+    id: harus desimal positif dalam rentang page atau limit
+    zh: 必须为页码或每页数量范围内的正十进制数
+  repeated_permission_query:
+    en: requires exactly one query value
+    id: wajib tepat satu nilai query
+    zh: 查询参数只能有一个值
+  invalid_permission_application:
+    en: must be a lowercase application code of 1 to 50 bytes
+    id: harus kode aplikasi huruf kecil sepanjang 1 sampai 50 byte
+    zh: 必须为 1 至 50 字节的小写应用代码
+  invalid_permission_keyword:
+    en: must be ASCII text or whitespace of at most 200 bytes
+    id: harus teks atau whitespace ASCII maksimal 200 byte
+    zh: 必须为不超过 200 字节的 ASCII 文本或空白字符
+  invalid_permission_cursor:
+    en: must be at most 2048 bytes
+    id: maksimal 2048 byte
+    zh: 最多为 2048 字节
+  unsupported_permission_control:
+    en: this permission catalog control is not supported
+    id: kontrol katalog permission ini tidak didukung
+    zh: 不支持此权限目录参数
+  invalid_role_definition_code:
+    en: must be a same-application lowercase two-segment role code of at most 100 bytes
+    id: harus kode role huruf kecil dua segmen pada aplikasi yang sama maksimal 100 byte
+    zh: 必须为同应用的小写两段角色代码，最多 100 字节
+  invalid_role_name:
+    en: must contain 1 to 50 valid Unicode characters without NUL
+    id: harus berisi 1 sampai 50 karakter Unicode valid tanpa NUL
+    zh: 必须包含 1 至 50 个有效 Unicode 字符且不含 NUL
+  invalid_role_description:
+    en: must contain at most 100 valid Unicode characters without NUL
+    id: maksimal 100 karakter Unicode valid tanpa NUL
+    zh: 最多包含 100 个有效 Unicode 字符且不含 NUL
+  invalid_role_permission_codes:
+    en: must contain same-application lowercase permission codes of at most 150 bytes each
+    id: harus berisi kode permission huruf kecil pada aplikasi yang sama masing-masing maksimal 150 byte
+    zh: 必须包含同应用的小写权限代码，每个最多 150 字节
+  role_update_fields_required:
+    en: at least one name or description string must be selected
+    id: minimal satu string name atau description harus dipilih
+    zh: 必须至少选择一个名称或描述字符串
+  invalid_role_status:
+    en: must be ACTIVE or DISABLED
+    id: harus ACTIVE atau DISABLED
+    zh: 必须为 ACTIVE 或 DISABLED
+  invalid_role_status_reason:
+    en: must contain 3 to 500 valid Unicode characters without NUL
+    id: harus berisi 3 sampai 500 karakter Unicode valid tanpa NUL
+    zh: 必须包含 3 至 500 个有效 Unicode 字符且不含 NUL
+  role_permission_set_required:
+    en: must supply a permission set; an empty set clears all mappings
+    id: wajib menyuplai set permission; set kosong menghapus semua mapping
+    zh: 必须提供权限集合，空集合将清除所有映射
+  invalid_replacement_permission_codes:
+    en: must contain lowercase permission codes of at most 150 bytes each
+    id: harus berisi kode permission huruf kecil masing-masing maksimal 150 byte
+    zh: 必须包含小写权限代码，每个最多 150 字节
+  invalid_audit_pagination:
+    en: "must be an unsigned decimal within the supported range; zero selects the default"
+    id: "harus desimal tanpa tanda dalam rentang yang didukung; nol memilih default"
+    zh: "必须为支持范围内的无符号十进制数；零使用默认值"
+  invalid_audit_cursor:
+    en: "must not exceed 4096 bytes"
+    id: "tidak boleh melebihi 4096 byte"
+    zh: "不得超过 4096 字节"
+  invalid_audit_selector:
+    en: "must be valid UTF-8 within the field character limit without control characters"
+    id: "harus UTF-8 valid dalam batas karakter field tanpa karakter kontrol"
+    zh: "必须为有效 UTF-8、不超过字段字符上限且不含控制字符"
+  audit_target_type_required:
+    en: "requires a nonempty target_type"
+    id: "memerlukan target_type yang tidak kosong"
+    zh: "需要非空的 target_type"
+  invalid_audit_time:
+    en: "must be a valid RFC3339 instant with a zone and at most nine fractional digits"
+    id: "harus waktu RFC3339 valid dengan zona dan maksimal sembilan digit pecahan"
+    zh: "必须为带时区且小数秒最多九位的有效 RFC3339 时间"
+  invalid_audit_time_range:
+    en: "must be later than occurred_from"
+    id: "harus sesudah occurred_from"
+    zh: "必须晚于 occurred_from"
+  unsupported_audit_control:
+    en: "this audit query control is not supported"
+    id: "kontrol query audit ini tidak didukung"
+    zh: "不支持此审计查询参数"
+  invalid_evaluation_permission:
+    en: "must be an exact lowercase permission code with at least three segments and at most 150 ASCII bytes"
+    id: "harus kode permission huruf kecil exact dengan minimal tiga segmen dan maksimal 150 byte ASCII"
+    zh: "必须为至少三段且最多 150 ASCII 字节的精确小写权限代码"
+  evaluation_namespace_mismatch:
+    en: "must belong to application_code"
+    id: "harus berasal dari application_code"
+    zh: "必须属于 application_code"

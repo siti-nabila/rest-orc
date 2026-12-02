@@ -1,6 +1,23 @@
 # Aturan Validasi dan Mapping grpc-auth di rest-orc
 
-Status: keputusan plan diperbarui pada 23 Oktober 2026; menjadi acuan implementasi berikutnya. Route dan mapping baru belum diimplementasikan.
+Status historis: dokumen keputusan/planning 23 Oktober 2026. Sejumlah usulan di
+bawah kemudian diimplementasikan atau diperinci oleh main specs; tabel lama bukan
+inventaris runtime. Referensi consumer saat ini: [IAM REST API](iam-rest-api.md),
+[evidence](iam-rest-evidence.md) dan [readiness](iam-rest-readiness.md).
+
+| Topik planning lama | Disposisi current contract |
+| --- | --- |
+| Route/mapping disebut belum diimplementasikan | 40 operasi utama sudah terdaftar; lihat inventaris API dan 25 main specs. |
+| `handler/http` | Handler langsung di `internal/features/<feature>/handler/`; DTO milik domain feature. |
+| GetStatuses dan filter-options yang bergantung user | Usulan belum diekspos; jangan panggil `/statuses/options` atau menyimpulkan semua rencana options sudah ada. |
+| `confirm_password` diperiksa REST bila ada | Field unknown tetap diabaikan; bukan required atau validasi baru. |
+| Rule teks bebas ASCII untuk semua feature | Profile/user/access mengikuti rule existing; role create/update/status/mapping mengikuti Unicode contract masing-masing. |
+| Audit occurred_to / tanggal lokal | Current audit memakai occurred_from inklusif dan occurred_before eksklusif berupa RFC3339Nano UTC, bukan konversi hari Jakarta. Jakarta date-only hanya ListUsers. |
+| Role update empty PATCH atau key wajib | Current UpdateRole wajib minimal satu field non-null, Version wajib dan key opsional; empty/all-null ditolak, description empty string meminta clear. |
+| Mapper belum memprioritaskan metadata.http_status | Sudah diterapkan; structured status authoritative sesuai http-error-mapping. |
+
+Bagian berikut dipertahankan sebagai riwayat keputusan dan saran; bila berbeda,
+main spec feature yang diarsipkan/sinkron dan API reference current menjadi acuan.
 
 ## Cara Membaca
 
@@ -9,7 +26,7 @@ Status: keputusan plan diperbarui pada 23 Oktober 2026; menjadi acuan implementa
 - Bedakan aturan register, login, dan penggantian password jika kebijakannya berbeda.
 - Batas backend adalah acuan contract saat inspeksi, bukan keputusan baru. Aturan REST harus kompatibel dengan batas tersebut.
 - Contoh nilai hanya menjelaskan bentuk data, bukan nilai default.
-- **Saran REST** menjelaskan bentuk transport yang disepakati. Ringkasan endpoint ada pada bagian 15, options pada bagian 16, dan permission/response pada bagian 17; route baru belum diimplementasikan.
+- **Saran REST** menjelaskan bentuk transport yang disepakati. Ringkasan endpoint ada pada bagian 15, options pada bagian 16, dan permission/response pada bagian 17; sebagian rencana telah diimplementasikan; gunakan inventaris current di atas.
 
 ## 1. Alur dan Tanggung Jawab
 
@@ -26,7 +43,7 @@ Request tidak valid berhenti sebelum RPC bisnis dipanggil. Middleware authentica
 
 | Layer | Tanggung jawab |
 | --- | --- |
-| `handler/http` | Parsing JSON/path/query/header, validasi transport, presence field, request/response DTO |
+| `handler` | Parsing JSON/path/query/header, validasi transport, presence field, request/response DTO |
 | `domain` | Aturan input dan normalisasi murni milik feature |
 | `usecase` | Menjalankan validasi dan normalisasi sebelum orchestration |
 | `gateway/authservice` | Mapping model domain ke/dari protobuf |
@@ -324,7 +341,7 @@ Keputusan: status HTTP ditentukan berdasarkan sumber dan jenis error. Validasi r
 2. Nilai http_status yang valid pada rentang 400–599 menjadi status HTTP aktual, termasuk saat field errors tersedia. Contoh: email sudah digunakan dengan http_status=409 dari service tetap menghasilkan HTTP 409 Conflict meskipun memiliki field error email; jika service mengirim http_status=400, gunakan HTTP 400. Jangan memaksa seluruh field errors downstream menjadi 400 atau menyimpulkan status hanya dari nama field. Pertahankan code, field errors, dan pesan aman dari downstream sesuai locale yang diteruskan. Definisi registry bukan alasan menimpa status eksplisit downstream yang valid. Envelope code/errors/data existing tetap dipakai; jangan membocorkan metadata internal atau detail dependency.
 3. Jika detail HTTP status tidak tersedia/invalid, pakai definisi catalog dari Reason. Jika catalog tidak dikenal, gunakan fallback gRPC: InvalidArgument→400, Unauthenticated→401, PermissionDenied→403, NotFound→404, AlreadyExists/Aborted→409, ResourceExhausted→429, FailedPrecondition→400, Unavailable→503, DeadlineExceeded→504, Canceled→499 bila koneksi masih bisa ditulis, selainnya→500. Ini fallback, bukan pengganti status eksplisit backend.
 4. RetryInfo yang tersedia dipetakan ke Retry-After secara aman; tidak memicu retry otomatis. Error transport tanpa structured detail memakai fallback. Pesan unknown/internal disamarkan melalui catalog generik.
-5. Validasi request lokal oleh rest-orc, seperti required, panjang minimum/maksimum, format, dan karakter yang tidak diizinkan, memakai HTTP 400 dan field errors lokal dengan format yang sama. Jika validasi gagal, hentikan alur sebelum memanggil RPC bisnis; panggilan authentication middleware pada route protected tetap diperhitungkan. Error lokal lainnya memakai mapping sesuai jenis error dari catalog/shared mapper; jika tidak dikenali, gunakan HTTP 500. Perubahan pemilihan status ini perlu diterapkan di internal/response; mapper existing belum memprioritaskan metadata.http_status.
+5. Validasi request lokal oleh rest-orc, seperti required, panjang minimum/maksimum, format, dan karakter yang tidak diizinkan, memakai HTTP 400 dan field errors lokal dengan format yang sama. Jika validasi gagal, hentikan alur sebelum memanggil RPC bisnis; panggilan authentication middleware pada route protected tetap diperhitungkan. Error lokal lainnya memakai mapping sesuai jenis error dari catalog/shared mapper; jika tidak dikenali, gunakan HTTP 500. Keputusan ini sudah diterapkan di internal/response; lihat main spec http-error-mapping.
 
 Acceptance:
 
@@ -506,7 +523,7 @@ Contoh data GetRoles (dibungkus envelope sukses existing):
 
 ### Permission Endpoint
 
-Semua RPC tetap memerlukan TLS dan service identity/namespace/method allowlist. Permission berikut berasal dari kemampuan grpc-auth; rest-orc memakai hasil Me pada request saat ini dan grpc-auth tetap memeriksa otorisasi RPC. Group admin existing untuk ListUsers dipertahankan sampai migrasi eksplisit ke permission gate tersedia; jangan memakai role name sebagai pengganti permission baru.
+Semua RPC tetap memerlukan TLS dan service identity/namespace/method allowlist. Permission berikut berasal dari kemampuan grpc-auth; rest-orc memakai hasil Me pada request saat ini dan grpc-auth tetap memeriksa otorisasi RPC. ListUsers GET/HEAD memerlukan sesi unrestricted dan exact `iam.user.read=true`, tanpa gate role numerik. Producer tetap menentukan keputusan akhir.
 
 | Route/operasi | Credential atau permission |
 | --- | --- |
@@ -577,11 +594,11 @@ HTTP response tersebut juga mengandung Set-Cookie refresh dan Cache-Control: no-
 
 ## Acuan Source
 
-- [Handler users rest-orc](../internal/features/users/handler/http/handler.go)
-- [Use case register](../internal/features/users/usecase/register.go)
-- [Use case login](../internal/features/users/usecase/login.go)
+- [Handler users rest-orc](../internal/features/users/handler/users_handler.go)
+- [Use case register](../internal/features/auth/usecase/register.go)
+- [Use case login](../internal/features/auth/usecase/login.go)
 - [Gateway users](../internal/features/users/gateway/authservice/gateway.go)
-- [Shared auth client](../internal/client/authservice/client.go)
+- [Shared auth client](../internal/client/authservice/auth_client.go)
 - [HTTP error mapper](../internal/response/error_mapper.go)
 - [Spesifikasi user management](user-management-spec.md)
 - [Validator password backend](../../grpc-auth/internal/repositories/domain/auth.go)
@@ -592,4 +609,4 @@ HTTP response tersebut juga mengandung Set-Cookie refresh dan Cache-Control: no-
 - [Encoder HTTP status dalam gRPC error](../../api-contracts/pkg/grpcerror/encode.go)
 - [Plan filter tambahan backend](../../grpc-auth/docs/list-filter-extension-plan.md)
 
-Inventaris/backend diverifikasi pada 23 Oktober 2026 terhadap source lokal grpc-auth dan api-contracts. Workspace bukan bukti versi published siap dipakai: pin rest-orc masih contract Agustus. Publikasi dan pembaruan dependency tidak dilakukan pada perubahan dokumen ini; setelah versi tersedia verifikasi dengan GOWORK=off.
+Catatan versi historis 23 Oktober 2026: inspeksi memakai source lokal grpc-auth/api-contracts dan saat itu pin REST masih contract Agustus. Pin saat finalisasi adalah api-contracts v0.0.0-20261023084653-d32fd5c1bab4; lihat evidence finalisasi untuk verifikasi standalone. Tidak ada publikasi atau pembaruan dependency dalam finalisasi tersebut. Pada 13 November 2026 kedua consumer diselaraskan ke v1.0.0-iam; lihat [evidence penyelarasan versi](iam-contract-version-sync.md).

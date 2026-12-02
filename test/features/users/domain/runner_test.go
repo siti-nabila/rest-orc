@@ -14,6 +14,10 @@ func TestAdminSessions(t *testing.T) {
 
 func TestUserDetail(t *testing.T) { testutils.RunScenarios(t, test_scenarios.UserDetailScenarios()) }
 
+func TestEffectivePermissions(t *testing.T) {
+	testutils.RunScenarios(t, test_scenarios.EffectivePermissionsScenarios())
+}
+
 func TestUserStatus(t *testing.T) { testutils.RunScenarios(t, test_scenarios.UserStatusScenarios()) }
 
 func TestUserProfile(t *testing.T) { testutils.RunScenarios(t, test_scenarios.UserProfileScenarios()) }

@@ -10,7 +10,7 @@ func UserData() *userv1.UserData {
 		Id:        17,
 		Email:     "admin@example.com",
 		Fullname:  "Admin User",
-		RoleCodes: []int32{requestauth.RoleAdmin.Int32()},
+		RoleCodes: []int32{2},
 		RoleNames: []string{"admin"},
 	}
 }
@@ -20,7 +20,7 @@ func Principal() requestauth.Principal {
 		ID:        17,
 		Email:     "admin@example.com",
 		Fullname:  "Admin User",
-		RoleCodes: []int32{requestauth.RoleAdmin.Int32()},
+		RoleCodes: []int32{2},
 		RoleNames: []string{"admin"},
 	}
 }

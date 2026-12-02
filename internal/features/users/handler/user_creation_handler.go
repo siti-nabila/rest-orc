@@ -31,7 +31,6 @@ func NewUserCreation(usecase UserCreationUseCase, writer *response.Writer) (*Use
 	return &UserCreationHandler{usecase: usecase, writer: writer}, nil
 }
 
-// RegisterRoutes precedes the broader legacy role-admin users group.
 func (h *UserCreationHandler) RegisterRoutes(router fiber.Router, authentication fiber.Handler) {
 	router.Post("/users", authentication, h.Create)
 }

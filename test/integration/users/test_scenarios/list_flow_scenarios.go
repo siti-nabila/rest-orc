@@ -2,6 +2,7 @@ package test_scenarios
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -30,13 +31,24 @@ func All() []testutils.Scenario {
 	return []testutils.Scenario{
 		{Name: "preserves protected service errors and skips business RPC on invalid input", Run: protectedErrorResponses},
 		{
-			Name: "admin request calls Me then ListUsers and returns paginator",
-			Run:  adminRequestReturnsListUsersResponse,
+			Name: "equal read grants reach ListUsers on GET and HEAD regardless of role",
+			Run:  readerRequestReturnsListUsersResponse,
 		},
 	}
 }
 
-func adminRequestReturnsListUsersResponse(t *testing.T) {
+func readerRequestReturnsListUsersResponse(t *testing.T) {
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		for _, role := range []int32{2, 99} {
+			t.Run(fmt.Sprintf("%s role %d", method, role), func(t *testing.T) {
+				assertReaderResponse(t, method, role)
+			})
+		}
+	}
+}
+
+func assertReaderResponse(t *testing.T, method string, role int32) {
+	t.Helper()
 	// Arrange
 	calls := make([]string, 0, 2)
 	service := &mocks.Service{
@@ -47,7 +59,10 @@ func adminRequestReturnsListUsersResponse(t *testing.T) {
 		) (*userv1.UserData, error) {
 			assertAuthorizationMetadata(t, ctx)
 			calls = append(calls, "Me")
-			return fixtures.MeResponse(), nil
+			principal := fixtures.MeResponse()
+			principal.RoleCodes = []int32{role}
+			principal.RoleNames = nil
+			return principal, nil
 		},
 		ListUsersFunc: func(
 			ctx context.Context,
@@ -81,7 +96,7 @@ func adminRequestReturnsListUsersResponse(t *testing.T) {
 	}
 	app := newUsersApp(t, service)
 	request := httptest.NewRequest(
-		http.MethodGet,
+		method,
 		apiV1Prefix+usershandler.Route+"?page=2&limit=20&last_id=cursor-20"+
 			"&created_from=2026-08-01&created_to=2026-08-31"+
 			"&role=1,2&keyword=blek",
@@ -97,8 +112,12 @@ func adminRequestReturnsListUsersResponse(t *testing.T) {
 	if response.StatusCode != http.StatusOK {
 		t.Errorf("status = %d, want %d", response.StatusCode, http.StatusOK)
 	}
-	if body != fixtures.SuccessBody {
-		t.Errorf("body = %q, want %q", body, fixtures.SuccessBody)
+	wantBody := fixtures.SuccessBody
+	if method == http.MethodHead {
+		wantBody = ""
+	}
+	if body != wantBody {
+		t.Errorf("body = %q, want %q", body, wantBody)
 	}
 	if !reflect.DeepEqual(calls, []string{"Me", "ListUsers"}) {
 		t.Errorf("dependency call order = %v, want [Me ListUsers]", calls)

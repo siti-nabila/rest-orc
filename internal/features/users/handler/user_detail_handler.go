@@ -30,7 +30,6 @@ func NewUserDetail(usecase UserDetailUseCase, writer *response.Writer) (*UserDet
 	return &UserDetailHandler{usecase: usecase, writer: writer}, nil
 }
 
-// RegisterRoutes precedes the broader legacy role-admin /users group.
 func (h *UserDetailHandler) RegisterRoutes(router fiber.Router, authentication fiber.Handler) {
 	router.Get("/users/:user_id", authentication, h.Get)
 }

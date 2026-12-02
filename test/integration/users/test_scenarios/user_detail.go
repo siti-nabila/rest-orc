@@ -87,7 +87,7 @@ func detailHTTPOutcomes(t *testing.T) {
 					u.Permissions = map[string]bool{"iam.user.*": true}
 				case "false permission":
 					u.Permissions[domain.UserReadPermission] = false
-				case "session only":
+				case "session only", "listusers":
 					u.Permissions = map[string]bool{domain.SessionRevokePermission: true}
 				}
 				return u, nil

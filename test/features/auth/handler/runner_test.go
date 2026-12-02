@@ -20,3 +20,21 @@ func TestBrowserPolicy(t *testing.T) { testutils.RunScenarios(t, test_scenarios.
 func TestSessionHandler(t *testing.T) { testutils.RunScenarios(t, test_scenarios.SessionScenarios()) }
 
 func TestMySessions(t *testing.T) { testutils.RunScenarios(t, test_scenarios.MySessionsScenarios()) }
+
+func TestRoleStatusCache(t *testing.T) {
+	testutils.RunScenarios(t, test_scenarios.RoleStatusCacheScenarios())
+}
+
+func TestRolePermissionReplacementCache(t *testing.T) {
+	testutils.RunScenarios(t, test_scenarios.RolePermissionReplacementCacheScenarios())
+}
+
+func TestEffectivePermissions(t *testing.T) {
+	testutils.RunScenarios(t, test_scenarios.EffectivePermissionsCacheScenarios())
+}
+
+func TestAuditCache(t *testing.T) { testutils.RunScenarios(t, test_scenarios.AuditCacheScenarios()) }
+
+func TestAccessEvaluationCache(t *testing.T) {
+	testutils.RunScenarios(t, test_scenarios.AccessEvaluationCacheScenarios())
+}
